@@ -1,0 +1,22 @@
+# Merge this API site into an existing Caddy configuration; validate before reload.
+api-agent.purelamp.uk {
+    header Strict-Transport-Security "max-age=15552000"
+    header X-Content-Type-Options nosniff
+    @officeUpload path /api/v1/workbench/direct-upload
+    handle @officeUpload {
+        request_body {
+            max_size 12MB
+        }
+        reverse_proxy 127.0.0.1:3161
+    }
+    @api path /api/v1/*
+    handle @api {
+        request_body {
+            max_size 1MB
+        }
+        reverse_proxy 127.0.0.1:3161
+    }
+    handle {
+        respond "Not found" 404
+    }
+}

@@ -1,0 +1,11 @@
+-- 首次部署初始化：创建最小权限应用账号并授权（用 postgres 超管对 llm_console 库执行一次）
+-- psql -U postgres -d llm_console -f deploy/init-db.sql
+CREATE USER llm_app WITH PASSWORD 'CHANGE_ME_STRONG_PASSWORD'
+  NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+
+GRANT CONNECT ON DATABASE llm_console TO llm_app;
+GRANT USAGE, CREATE ON SCHEMA public TO llm_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO llm_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO llm_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO llm_app;

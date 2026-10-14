@@ -1,0 +1,13 @@
+# Standby configuration only; does not alter the active Vercel domain.
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.console
+      target: web
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:3170:3100
+    mem_limit: 512m
+    depends_on:
+      - console-api

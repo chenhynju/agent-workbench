@@ -1,0 +1,20 @@
+services:
+  execution-api:
+    environment:
+      WORKBENCH_DIR: /workbench-files
+      AGENT_RUN_TOKEN_LIMIT: '500000'
+    volumes:
+      - /opt/agent-workbench/shared/workbench-files:/workbench-files
+  worker:
+    environment:
+      WORKBENCH_DIR: /workbench-files
+      AGENT_RUN_TOKEN_LIMIT: '500000'
+    volumes:
+      - /opt/agent-workbench/shared/workbench-files:/workbench-files
+    mem_limit: 1024m
+  console-api:
+    environment:
+      CALENDAR_GOOGLE_CLIENT_ID: ${CALENDAR_GOOGLE_CLIENT_ID:-}
+      CALENDAR_GOOGLE_CLIENT_SECRET: ${CALENDAR_GOOGLE_CLIENT_SECRET:-}
+      CALENDAR_GOOGLE_REDIRECT_URI: ${CALENDAR_GOOGLE_REDIRECT_URI:-https://agent.purelamp.uk/api/v1/calendar/google/callback}
+      CALENDAR_ENCRYPTION_KEY: ${CALENDAR_ENCRYPTION_KEY:-}

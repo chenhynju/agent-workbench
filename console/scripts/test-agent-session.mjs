@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+const base='http://127.0.0.1:3100/api/v1';
+const response=await fetch(base+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'member@acme.dev',password:'12345678'})});
+assert.equal(response.status,201);
+const cookie=response.headers.get('set-cookie');
+assert.ok(cookie?.includes('HttpOnly') && cookie.includes('SameSite=Strict'));
+const session=await response.json();
+const authCookie=cookie.split(';')[0];
+const me=await fetch(base+'/users/me',{headers:{Cookie:authCookie}});assert.equal(me.status,200);
+const profile=await me.json();const org=profile.organizations[0].id;
+const unsafe=await fetch(base+'/agents/runs',{method:'POST',headers:{Cookie:authCookie,'Content-Type':'application/json','x-organization-id':org},body:JSON.stringify({topic:'CSRF must reject',evidence:[{id:'E1',title:'Test',text:'Test'}]})});
+assert.equal(unsafe.status,403);
+const logout=await fetch(base+'/auth/logout',{method:'POST',headers:{Cookie:authCookie,Origin:'http://127.0.0.1:3100'}});assert.equal(logout.status,201);
+const stale=await fetch(base+'/users/me',{headers:{Authorization:'Bearer '+session.accessToken}});assert.equal(stale.status,401);
+const invalid=await fetch(base+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'member@acme.dev',password:'incorrect-test-password'})});assert.equal(invalid.status,401);
+console.log('6 session checks passed: HttpOnly/Strict, cookie login, origin protection, logout, token revocation, wrong password.');

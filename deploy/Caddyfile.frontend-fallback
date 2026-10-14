@@ -1,0 +1,5 @@
+# Add this site only after the fallback frontend is verified and DNS is switched.
+agent.purelamp.uk {
+    header Strict-Transport-Security "max-age=15552000"
+    reverse_proxy 127.0.0.1:3171
+}

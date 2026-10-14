@@ -1,0 +1,33 @@
+{
+  "name": "llm-console",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LLM Console: 大模型应用外围 Web 系统（租户 API Key、供应商/模型字典、Playground、Token 用量与配额）",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" run dev",
+    "dev:api": "pnpm --filter @llm-console/api run dev",
+    "dev:web": "pnpm --filter @llm-console/web run dev",
+    "build": "pnpm -r run build",
+    "lint": "pnpm -r run lint",
+    "test": "pnpm --filter @llm-console/api run test",
+    "test:integration": "pnpm --filter @llm-console/api run test:integration",
+    "db:start": "pnpm --filter @llm-console/api exec ts-node scripts/start-postgres.ts",
+    "db:generate": "pnpm --filter @llm-console/api exec prisma generate",
+    "db:migrate": "pnpm --filter @llm-console/api exec prisma migrate dev",
+    "db:deploy": "pnpm --filter @llm-console/api exec prisma migrate deploy",
+    "db:seed": "pnpm --filter @llm-console/api exec ts-node prisma/seed.ts",
+    "db:role": "pnpm --filter @llm-console/api exec ts-node scripts/create-app-role.ts",
+    "db:rls": "pnpm --filter @llm-console/api exec ts-node scripts/enable-rls.ts",
+    "db:verify": "pnpm --filter @llm-console/api exec ts-node scripts/verify-db.ts"
+    ,"db:prepare-agent": "pnpm --filter @llm-console/api exec ts-node scripts/prepare-agent-db.ts"
+    ,"test:agents": "pnpm --filter @llm-console/api exec ts-node --files scripts/test-agents.ts"
+    ,"test:fullstack": "node scripts/test-agent-fullstack.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

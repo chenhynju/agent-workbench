@@ -1,0 +1,16 @@
+services:
+  api:
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    env_file: .env
+    volumes: ["agent-data:/app/data"]
+    restart: unless-stopped
+  worker:
+    build: .
+    command: ["python", "-m", "app.worker"]
+    env_file: .env
+    volumes: ["agent-data:/app/data"]
+    restart: unless-stopped
+volumes:
+  agent-data:
+
