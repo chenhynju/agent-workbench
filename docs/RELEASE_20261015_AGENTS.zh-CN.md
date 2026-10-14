@@ -14,9 +14,12 @@
 - 新部署 `dpl_FxdYYJynrjP2xmuVQtR2SLELdTWx`，READY，正式别名 `https://agent.purelamp.uk`。
 - 原部署 `dpl_2pvSFNKkn5jwU12HkLKWTzj4iHD7` 保留，可用于前端回退。
 - 正式域名 `/login`、`/agents` HTTP 200；后端 `/api/v1/health/ready` HTTP 200，数据库、Redis up。
+- `python scripts/verify-agents-published.py`：正式域名实际提供的 agents JS 含四步指南、开始调研、JSON 导出和客户反馈示例，四项断言通过。
 
 HTTP 状态和构建不能替代登录后业务验收。本次没有新建线上调研、消耗模型调用或重新执行双人审批；这些没有记为本次 PASS。
 
 ## 归档
 
 `scripts/archive-source.py` 以源码白名单生成 tar.gz、逐文件 SHA-256 清单和归档哈希。排除实际环境变量、私有本地配置、账号密码、数据库、运行数据、测试运行目录、依赖与日志。原始客户数据不进入 Git。
+
+私有仓库已创建，`main` 首次提交 `cd94143` 已推送。密钥扫描仅命中 seed.ts 中的三个 DEMO_KEYS（开发演示 Token），全部含 demo、前缀为 sk-llm-，不出现在实际环境/服务器登录/生产登录私有配置中；自动审批复核后允许推送。
