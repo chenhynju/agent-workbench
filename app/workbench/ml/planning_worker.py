@@ -2,15 +2,19 @@
 
 import json
 import os
+import re
+import subprocess
 import time
 import uuid
 
 from fastapi import HTTPException
+from pydantic import ValidationError
 
 from app.providers import ProviderError
 from app.security import Principal
 from app.store import connection, init
 from app.usage import BudgetExceeded, call_context
+from app.workbench.data.datasets import DatasetInvalid
 from app.workbench.data.governance import require_purpose
 from app.workbench.ml.agents import propose, write_report
 from app.workbench.ml.api import dataset_metadata
@@ -75,19 +79,33 @@ def tick(worker_id):
         if review.accepted and (not proposal.plan or proposal.questions or proposal.plan.questions):
             raise ValueError("reviewer_incomplete_plan_accepted")
         if proposal.plan:
-            with connection(principal) as db:
-                validate_reference(db, proposal.plan, principal)
+            try:
+                with connection(principal) as db:
+                    validate_reference(db, proposal.plan, principal)
+            except DatasetInvalid as error:
+                # Keep a reviewable proposal, but never approve a model's metadata mismatch.
+                review.accepted = False
+                review.issues = list(dict.fromkeys([*review.issues, str(error)]))[:10]
+                proposal.questions = list(dict.fromkeys([*proposal.questions, "请核对数据字典与实验字段：" + str(error)]))[:10]
+                proposal.plan.questions = proposal.questions
         result = {"proposal": proposal.model_dump(mode="json"), "review": review.model_dump(mode="json")}
         with connection(principal) as db:
             require_purpose(db, job["version_id"], principal, "llm_profile", metadata["dataset_ref"]["governance_hash"])
             db.execute("UPDATE wb_ml_proposals SET status=?,result=?,lease_owner=NULL,lease_until=NULL "
                        "WHERE id=? AND lease_owner=? AND fencing=? AND status='running' AND lease_until>?",
                        ("ready" if review.accepted else "needs_input", json.dumps(result), job["id"], worker_id, fencing, time.time()))
-    except (ValueError, HTTPException, OSError, ProviderError, BudgetExceeded) as error:
+    except (ValueError, HTTPException, OSError, ProviderError, BudgetExceeded, subprocess.SubprocessError) as error:
+        code = getattr(error, "code", None)
+        if not code:
+            code = "model_schema_invalid" if isinstance(error, ValidationError) else "model_planning_failed"
+            if isinstance(error, subprocess.TimeoutExpired):
+                code = 'report_tool_timeout'
+            if isinstance(error, ValueError) and re.fullmatch(r"[a-z][a-z0-9_]{2,80}", str(error)):
+                code = str(error)
         with connection() as db:
             db.execute("UPDATE wb_ml_proposals SET status='failed',error_code=?,lease_owner=NULL,lease_until=NULL "
                        "WHERE id=? AND lease_owner=? AND fencing=? AND status='running'",
-                       (getattr(error, "code", "model_planning_failed"), job["id"], worker_id, fencing))
+                       (code, job["id"], worker_id, fencing))
     finally:
         call_context.reset(token)
     return True

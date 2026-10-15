@@ -2,7 +2,7 @@
 
 import json
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from app.providers import completion
 from app.store import event
@@ -20,29 +20,36 @@ class Review(Strict):
     accepted: bool
     issues: list[str] = Field(max_length=10)
 
+    @model_validator(mode="after")
+    def consistent_decision(self):
+        if self.accepted and self.issues:
+            raise ValueError("accepted_review_has_unresolved_issues")
+        return self
+
 
 class Report(Strict):
     summary: str = Field(min_length=1, max_length=4000)
     limitations: list[str] = Field(min_length=1, max_length=10)
-    evidence: list[str] = Field(min_length=1, max_length=10)
 
 
 def write_report(run_id, facts):
     event(run_id, "ml_handoff", {"from": "ExecutionTool", "to": "ReportWriter", "type": "tool_to_llm"})
     report = role_call(run_id, "ReportWriter", Report,
         "Write a Chinese business interpretation using only supplied real execution facts. "
-        "Evidence must contain only exact unmodified strings from job_ids. Do not invent scores, cause, unlabeled accuracy or production readiness. "
+        "The server binds source job identifiers separately. Return summary and limitations only. Do not invent scores, cause, unlabeled accuracy or production readiness. "
         "Mention synthetic status if supplied; keep validation selection and independent test distinct. "
         "Anomaly scores need human business review; no automated punitive decisions.", facts)
-    allowed = set(facts["job_ids"])
-    if not set(report.evidence).issubset(allowed):
-        raise ValueError("report_unknown_evidence")
+    # Provenance is authoritative execution metadata, not generated model text.
+    allowed = list(dict.fromkeys(facts["job_ids"]))
+    if not allowed:
+        raise ValueError("report_missing_execution_evidence")
+    narrative = {**report.model_dump(mode="json"), "evidence": allowed}
     review = role_call(run_id, "Reviewer", Review,
         "Check every numerical, factual and causal claim against execution facts. Reject invented scores, "
         "unlabeled accuracy, unsupported production claims and leakage. Return accepted and issues.",
-        {"facts": facts, "report": report.model_dump(mode="json")})
+        {"facts": facts, "report": narrative})
     event(run_id, "ml_handoff", {"from": "ReportWriter", "to": "Reviewer", "accepted": review.accepted})
-    return {"report": report.model_dump(mode="json"), "review": review.model_dump(mode="json")}
+    return {"report": narrative, "review": review.model_dump(mode="json")}
 
 
 def role_call(run_id, role, model, instructions, payload):
@@ -65,6 +72,8 @@ def propose(run_id, metadata, goal):
     proposal = role_call(run_id, "Planner", Proposal,
         "Plan one bounded CPU experiment using only supplied governed fields and exact dataset_ref. "
         "Do not invent label definition, prediction time, sample unit, target unit or positive label. "
+        "Copy label_definition, target_unit, feature unit/privacy/type exactly from the governed dictionary, without paraphrasing. "
+        "If the user's goal conflicts with the governed label definition, return necessary questions rather than overriding governance. "
         "If indispensable facts are missing return plan=null and concise necessary questions. "
         "Use at most3 candidates plus Dummy; no arbitrary code, no future/sensitive/entity-ID features. "
         "Training must split before preprocessing; prefer group/time when the business requires it.",

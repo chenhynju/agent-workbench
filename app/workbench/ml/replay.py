@@ -116,5 +116,21 @@ def execute(job, pool, heartbeat, register):
         replay_result["prediction_checks"] = prediction_checks
     else:
         explored = stage("explore", {"action": "explore", "plan": plan.model_dump(mode="json"), "rows": rows})
-        replay_result = {"exploration": explored["exploration"], "fits": explored["fits"]}
+        original = json.loads(members["results/explore-" + manifest["job_id"] + ".json"])
+        if (explored["frozen_sha256"] != hashlib.sha256(members["model.bin"]).hexdigest()
+                or explored["row_ids"] != original["row_ids"]
+                or not equivalent(explored["exploration"], original["exploration"])):
+            raise DatasetInvalid("replay_exploration_output_mismatch")
+        replay_result = {"exploration": explored["exploration"], "fits": explored["fits"], "model_and_outputs": "matched"}
     return {"replay": {"status": "reproduced_from_originals", "logical_hash": cleaned["content_hash"], "image": pool.image, **replay_result}, "cpu_seconds": total_cpu}
+
+
+def equivalent(actual, expected):
+    """Compare complete unlabeled outputs, preserving labels and bounded float drift."""
+    if isinstance(expected, dict):
+        return isinstance(actual, dict) and actual.keys() == expected.keys() and all(equivalent(actual[k], v) for k, v in expected.items())
+    if isinstance(expected, list):
+        return isinstance(actual, list) and len(actual) == len(expected) and all(equivalent(a, b) for a, b in zip(actual, expected))
+    if isinstance(expected, float):
+        return type(actual) in {float, int} and math.isclose(actual, expected, rel_tol=1e-8, abs_tol=1e-8)
+    return type(actual) is type(expected) and actual == expected

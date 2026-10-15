@@ -44,8 +44,9 @@ export async function requestCompletion(
     });
     if (!resp.ok) {
       // Do not expose upstream response bodies (which may contain credentials) to users.
-      await resp.body?.cancel();
       result.error = `模型供应商返回 HTTP ${resp.status}`;
+      // The rejection is definitive even when disposing its body loses transport.
+      try { await resp.body?.cancel(); } catch { /* Never expose a disposal error or body. */ }
       return result;
     }
     const data = await resp.json();

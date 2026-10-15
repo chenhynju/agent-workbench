@@ -20,7 +20,7 @@ from app.workbench.ml.runtime import LocalPool, ReclamationError
 from app.workbench.storage import safe_path
 
 
-def tick(pool, worker_id):
+def recover(pool):
     with connection() as db:
         db.execute("BEGIN IMMEDIATE")
         expire_leases(db)
@@ -42,6 +42,10 @@ def tick(pool, worker_id):
         terminal = [dict(row) for row in db.execute("SELECT j.* FROM wb_ml_jobs j WHERE j.status IN ('cancelled','failed') AND j.container_id IS NULL AND NOT EXISTS(SELECT 1 FROM wb_retention_files f WHERE f.job_id=j.id AND f.kind='ml_input') LIMIT 20").fetchall()]
     for job in terminal:
         register_job_files(job)
+
+
+def tick(pool, worker_id):
+    recover(pool)
     with connection() as db:
         db.execute("BEGIN IMMEDIATE")
         if db.execute("SELECT id FROM wb_ml_jobs WHERE status IN ('running','cancel_requested') LIMIT 1").fetchone():
@@ -105,7 +109,10 @@ def tick(pool, worker_id):
         # Keep the reservation and container identity until recovery proves removal.
         with connection(principal) as db:
             owned_plan(db, job["plan_id"], principal)
-            db.execute("UPDATE wb_ml_jobs SET error_code=? WHERE id=? AND fencing=?", (str(error), job["id"], job["fencing"]))
+            # This controller has relinquished execution; fence it immediately.
+            # Unknown outcomes remain fully charged and are never auto-refitted.
+            db.execute("UPDATE wb_ml_jobs SET error_code=?,lease_until=? WHERE id=? AND fencing=? AND lease_owner=?",
+                       (str(error), time.time(), job["id"], job["fencing"], worker_id))
             event(db, job, "runtime_reclamation_pending", {"code": str(error)})
         return True
     except (ValueError, OSError, HTTPException, subprocess.SubprocessError) as error:
@@ -118,6 +125,10 @@ def tick(pool, worker_id):
                 finish(db, job["id"], worker_id, job["fencing"], job["reserved_seconds"],
                        error_code=getattr(error, "code", "ml_execution_failed"), runtime_reclaimed=True)
                 db.execute("UPDATE wb_ml_jobs SET container_id=NULL WHERE id=?", (job["id"],))
+    finally:
+        # A one-shot controller must not leave expired leases looking live until
+        # another unrelated job happens to trigger the next polling iteration.
+        recover(pool)
     return True
 
 

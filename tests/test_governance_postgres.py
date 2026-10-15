@@ -10,14 +10,60 @@ import pytest
 
 from app.security import Principal
 from app.store import connection
-from app.workbench.data.datasets import snapshot_metadata, version_detail, visible_version
+from app.workbench.data.datasets import DatasetInvalid, snapshot_metadata, version_detail, visible_version
 from app.workbench.data.governance import Dictionary, backfill_verified, publish_dictionary
 from app.workbench.data.retention import cleanup_retired, retire_expired
 from app.workbench.ml.contracts import ExperimentPlan
+from app.workbench.ml.jobs import enqueue
 from app.workbench.ml.repository import confirm_plan, create_plan
 from tests.test_dataset_versions import publish_fixture
 
 pytestmark = pytest.mark.skipif(not os.getenv("PG_TEST_API_URL"), reason="Isolated PostgreSQL required")
+
+
+def test_tenant_budget_counts_other_self_actor_and_restores_visibility(monkeypatch, tmp_path):
+    tenant = str(uuid.uuid4())
+    monkeypatch.setenv('WORKBENCH_DIR', str(tmp_path))
+    monkeypatch.setenv('AGENT_DATABASE_URL', os.environ['PG_TEST_WORKER_URL'])
+    versions = {}
+    for actor in ('first', 'second'):
+        versions[actor] = publish_fixture(tmp_path / actor, tenant=tenant, owner=actor)[0]
+    monkeypatch.setenv('AGENT_DATABASE_URL', os.environ['PG_TEST_API_URL'])
+    plans = {}
+    for actor, identifier in versions.items():
+        principal = Principal(tenant, actor, 'self')
+        with connection(principal) as db:
+            db.execute('BEGIN IMMEDIATE')
+            row = visible_version(db, identifier, principal)
+            detail = version_detail(row, snapshot_metadata(db, row))
+            backfill_verified(db, row, detail, principal)
+            dictionary = Dictionary.model_validate({'columns': [
+                {'name': 'id', 'logical_dtype': 'string', 'role': 'feature', 'privacy': 'internal', 'available_at': 'before_prediction'},
+                {'name': 'value', 'logical_dtype': 'decimal', 'role': 'target', 'privacy': 'internal', 'unit': 'CNY', 'label_definition': 'measured amount'},
+                {'name': 'note', 'logical_dtype': 'string', 'privacy': 'internal'}],
+                'allowed_purposes': ['view', 'train'], 'expires_at': time.time()+3600})
+            policy = publish_dictionary(db, identifier, principal, dictionary, 0)
+            plan = ExperimentPlan.model_validate({'dataset_ref': {**detail['dataset_ref'], 'governance_hash': policy['governance_hash']},
+                'goal': 'test tenant budget admission only', 'task': 'regression', 'target': 'value', 'target_unit': 'CNY',
+                'label_definition': 'measured amount', 'sample_unit': 'one row', 'prediction_time': 'before value',
+                'features': [{'name': 'id', 'kind': 'categorical', 'available_at': 'before_prediction', 'privacy': 'internal'}],
+                'split': {'strategy': 'random'}, 'candidates': [{'algorithm': 'linear'}], 'primary_metric': 'mae'})
+            saved = create_plan(db, plan, principal, 'budget-plan-' + actor)
+            confirm_plan(db, saved['id'], principal, 1, plan.digest())
+            plans[actor] = saved
+    second = Principal(tenant, 'second', 'self')
+    with connection(second) as db:
+        db.execute('BEGIN IMMEDIATE')
+        enqueue(db, second, plans['second']['id'], plans['second']['plan_hash'], 'other-actor-reservation', 'a'*64, 'no-fit-budget-test-input', 'b'*64, 120)
+    first = Principal(tenant, 'first', 'self')
+    with connection(first) as db:
+        db.execute('BEGIN IMMEDIATE')
+        assert db.execute('SELECT COUNT(*) FROM wb_ml_cpu_ledger').fetchone()[0] == 0
+        with pytest.raises(DatasetInvalid, match='cpu_budget_exceeded'):
+            enqueue(db, first, plans['first']['id'], plans['first']['plan_hash'], 'must-not-overreserve', 'a'*64, 'no-fit-budget-test-input', 'b'*64, 120)
+        assert db.execute("SELECT current_setting('app.visibility')").fetchone()[0] == 'self'
+        assert db.execute('SELECT COUNT(*) FROM wb_ml_jobs').fetchone()[0] == 0
+        assert db.execute('SELECT COUNT(*) FROM wb_ml_cpu_ledger').fetchone()[0] == 0
 
 
 def test_governance_parent_force_rls_and_immutable_api(monkeypatch, tmp_path):

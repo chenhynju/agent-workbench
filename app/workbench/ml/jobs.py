@@ -9,8 +9,10 @@ import math
 import os
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
+from app.db import PostgresDB
 from app.workbench.data.datasets import DatasetInvalid
 from app.workbench.ml.contracts import digest, parse_plan
 from app.workbench.ml.repository import owned_plan, validate_reference
@@ -28,6 +30,22 @@ def event(db, job, kind, detail=None, now=None):
     db.execute("INSERT INTO wb_ml_job_events(id,job_id,tenant,owner,fencing,kind,detail,created_at) VALUES(?,?,?,?,?,?,?,?)",
                (str(uuid.uuid4()), job["id"], job["tenant"], job["owner"], job["fencing"], kind,
                 json.dumps(detail or {}), time.time() if now is None else now))
+
+
+@contextmanager
+def tenant_accounting(db, principal):
+    """Read only tenant aggregate counters, never another actor's records."""
+    if not isinstance(db, PostgresDB):
+        yield
+        return
+    context = db.execute("SELECT current_setting('app.tenant',true) AS tenant,current_setting('app.visibility',true) AS visibility").fetchone()
+    if context['tenant'] != principal.tenant:
+        raise DatasetInvalid('budget_tenant_context_mismatch')
+    db.execute("SELECT set_config('app.visibility','all',true)")
+    try:
+        yield
+    finally:
+        db.execute("SELECT set_config('app.visibility',?,true)", (context['visibility'] or '',))
 
 
 def enqueue(db, principal, plan_id, expected_hash, request_key, split_hash, input_ref, input_hash,
@@ -54,14 +72,15 @@ def enqueue(db, principal, plan_id, expected_hash, request_key, split_hash, inpu
     if not isinstance(quota_seconds, int) or quota_seconds < 1:
         raise DatasetInvalid("cpu_quota_unavailable")
     period = datetime.fromtimestamp(moment, timezone.utc).strftime("%Y-%m")
-    used = db.execute("SELECT COALESCE(SUM(CASE WHEN status='held' THEN reserved_seconds ELSE charged_seconds END),0) AS used "
-                      "FROM wb_ml_cpu_ledger WHERE tenant=? AND period=?", (principal.tenant, period)).fetchone()["used"]
+    with tenant_accounting(db, principal):
+        used = db.execute("SELECT COALESCE(SUM(CASE WHEN status='held' THEN reserved_seconds ELSE charged_seconds END),0) AS used "
+                          "FROM wb_ml_cpu_ledger WHERE tenant=? AND period=?", (principal.tenant, period)).fetchone()["used"]
+        registered = db.execute("SELECT COALESCE(SUM(size),0) AS total FROM wb_retention_files WHERE tenant=? AND status='registered' AND kind IN ('ml_input','ml_output','ml_log','archive','prediction','report')", (principal.tenant,)).fetchone()["total"]
+        pending = db.execute("SELECT COALESCE(SUM(j.disk_reserved_bytes),0) AS total FROM wb_ml_jobs j WHERE j.tenant=? AND (j.status IN ('queued','running','cancel_requested') OR (j.status='lease_lost' AND j.error_code='lease_expired_runtime_reclaim_pending') OR NOT EXISTS(SELECT 1 FROM wb_retention_files f WHERE f.job_id=j.id AND f.kind='ml_input'))", (principal.tenant,)).fetchone()["total"]
     reserved = min(900, plan.budget.wall_seconds * 7) if phase == "replay" else plan.budget.wall_seconds
     if used + reserved > quota_seconds:
         raise DatasetInvalid("cpu_budget_exceeded")
     disk_reserved = 256_000_000 if phase == "replay" else 64_000_000
-    registered = db.execute("SELECT COALESCE(SUM(size),0) AS total FROM wb_retention_files WHERE tenant=? AND status='registered' AND kind IN ('ml_input','ml_output','ml_log','archive','prediction','report')", (principal.tenant,)).fetchone()["total"]
-    pending = db.execute("SELECT COALESCE(SUM(j.disk_reserved_bytes),0) AS total FROM wb_ml_jobs j WHERE j.tenant=? AND (j.status IN ('queued','running','cancel_requested') OR (j.status='lease_lost' AND j.error_code='lease_expired_runtime_reclaim_pending') OR NOT EXISTS(SELECT 1 FROM wb_retention_files f WHERE f.job_id=j.id AND f.kind='ml_input'))", (principal.tenant,)).fetchone()["total"]
     quota = int(os.getenv("ML_STORAGE_BYTES", "512000000"))
     if quota < 64_000_000 or registered + pending + disk_reserved > quota:
         raise DatasetInvalid("ml_storage_budget_exceeded")

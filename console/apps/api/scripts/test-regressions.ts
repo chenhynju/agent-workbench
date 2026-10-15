@@ -109,3 +109,13 @@ test('upstream rejection is definitive and never returns its secret-bearing body
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('a known upstream rejection stays definitive when body disposal fails', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(new ReadableStream({
+    cancel() { throw new Error('sensitive-disposal-detail'); },
+  }), { status: 403 }));
+  const result = await requestCompletion('http://unused.test', 'test-only',
+    { model: 'test', max_tokens: 1, messages: [] });
+  assert.equal(result.uncertain, false);
+  assert.equal(result.error, '模型供应商返回 HTTP 403');
+});

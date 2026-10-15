@@ -20,7 +20,7 @@ from app.workbench.data.governance import require_purpose
 from app.workbench.ml.contracts import parse_plan
 from app.workbench.ml.jobs import owned_job
 from app.workbench.ml.repository import owned_plan
-from app.workbench.storage import safe_path
+from app.workbench.storage import directory, safe_path
 
 
 def aggregate(value):
@@ -100,6 +100,7 @@ def build(job, pool):
                 members["source/" + name] = base64.b64decode(encoded, validate=True)
     else:
         missing.extend(["original_input_bytes", "cleaned_dataset_bytes", "row_level_metrics_and_predictions"])
+    included_jobs = set()
     for candidate in related:
         if not candidate["result"]:
             continue
@@ -110,6 +111,7 @@ def build(job, pool):
             if execution_packet.get("frozen_sha256") != output["frozen_sha256"]:
                 continue
         result = json.loads(candidate["result"])
+        included_jobs.add(candidate['id'])
         reference = result.get("prediction_ref")
         if reference and mode == "complete":
             with connection(principal) as db:
@@ -142,6 +144,36 @@ def build(job, pool):
                     members[prefix + "cleaning-source.json"] = json.dumps(prediction_manifest["executed_source"]).encode()
         result = {k: v for k, v in result.items() if k not in {"frozen", "frozen_sha256"}} if mode == "complete" else aggregate(result)
         members[f"results/{candidate['phase']}-{candidate['id']}.json"] = json.dumps(result, ensure_ascii=False, allow_nan=False).encode()
+    with connection(principal) as db:
+        placeholders = ','.join('?' for _ in included_jobs) or 'NULL'
+        reports = [dict(r) for r in db.execute("SELECT id,parent_job_id,result FROM wb_ml_proposals WHERE tenant=? AND owner=? AND kind='report' AND status='ready' AND parent_job_id IN (" + placeholders + ") ORDER BY created_at DESC LIMIT 11", (principal.tenant, principal.actor, *sorted(included_jobs))).fetchall()]
+    if len(reports) > 10:
+        raise DatasetInvalid('archive_report_count_limit')
+    for report in reports:
+        if report['parent_job_id'] not in included_jobs:
+            continue
+        reviewed = json.loads(report['result'])
+        office = reviewed.get('office', {})
+        if not reviewed.get('review', {}).get('accepted') or office.get('status') != 'generated':
+            continue
+        prefix = 'reports/' + report['id'] + '/'
+        members[prefix + 'report.json'] = json.dumps(reviewed, ensure_ascii=False).encode()
+        if not office.get('execution'):
+            missing.append('report_execution_source_not_recorded:' + report['id'])
+        artifacts = office.get('files', [])
+        required = {'workbook.xlsx', 'document.docx', 'presentation.pptx', 'report.md'}
+        if len(artifacts) != len(required) or {item.get('name') for item in artifacts} != required:
+            raise DatasetInvalid('report_archive_artifact_set_incomplete')
+        for artifact in artifacts:
+            name = artifact['name']
+            if name not in {'workbook.xlsx', 'document.docx', 'presentation.pptx', 'report.md'}:
+                raise DatasetInvalid('report_archive_artifact_invalid')
+            data = safe_path(str(directory(report['id']) / name)).read_bytes()
+            if len(data) != artifact['size'] or hashlib.sha256(data).hexdigest() != artifact['sha256']:
+                raise DatasetInvalid('report_archive_artifact_hash_mismatch')
+            members[prefix + name] = data
+    if len(members) > 198:
+        raise DatasetInvalid('archive_member_limit')
     if mode == "complete" and missing:
         raise DatasetInvalid("complete_archive_missing_inputs:" + ",".join(missing))
     steps = "1. Verify manifest SHA256 for every member.\n2. Recreate the recorded immutable CPU environment with pinned dependencies.\n3. Replay cleaning from originals using cleaning-plan.json; verify v1 row hash.\n4. Verify plan and split, train only train/validation in separate no-network container.\n5. Freeze validation selection. Execute heldout test in a fresh container.\n6. Predict the governed new version; compare metrics and row IDs.\nReference packages cannot replay without their explicitly missing inputs. Production training remains disabled.\n"

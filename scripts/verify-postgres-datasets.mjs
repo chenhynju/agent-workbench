@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
+import { existsSync } from 'node:fs';
 
 const root = resolve(import.meta.dirname, '..');
 const requireApi = createRequire(join(root, 'console/apps/api/package.json'));
@@ -50,7 +51,17 @@ try {
   await run(python, ['-m', 'pytest', ...tests, '-q', '--tb=short', '--basetemp', join(directory, 'pytest')], {
     APP_ENV: 'development', PG_TEST_API_URL: api, PG_TEST_WORKER_URL: worker, AGENT_DATABASE_URL: api,
   });
-  console.log('Isolated PostgreSQL dataset/RLS acceptance passed. Test cluster stopped; no production changes.');
+  console.log('Isolated PostgreSQL dataset/RLS assertions passed; stopping disposable cluster.');
 } finally {
-  if (started) await run(control, ['-D', directory, '-m', 'fast', '-w', '-t', '30', 'stop']);
+  if (started) {
+    try { await run(control, ['-D', directory, '-m', 'fast', '-w', '-t', '30', 'stop']); }
+    catch {
+      console.log('Fast shutdown timed out; stopping only this disposable test cluster immediately.');
+      if (existsSync(join(directory, 'postmaster.pid'))) {
+        try { await run(control, ['-D', directory, '-m', 'immediate', '-w', '-t', '30', 'stop']); }
+        catch (error) { if (existsSync(join(directory, 'postmaster.pid'))) throw error; }
+      }
+    }
+    console.log('Disposable PostgreSQL cluster stopped; no production changes.');
+  }
 }
