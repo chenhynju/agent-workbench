@@ -25,6 +25,9 @@ const env = { ...inherited, NODE_ENV: 'development', APP_ENV: 'development', PYT
   APP_HOST: '127.0.0.1', APP_PORT: '3101', WEB_URL: 'http://127.0.0.1:3100', APP_URL: 'http://127.0.0.1:3101',
   AGENT_SERVICE_URL: 'http://127.0.0.1:8080', WORKBENCH_PUBLIC_API_URL: 'http://127.0.0.1:3101', REDIS_URL: '' };
 const children = [];
+// Explicit opt-in for this Windows host: measured cold AppModule import >8min.
+// This changes only disposable fixture readiness, never authentication/timeouts.
+const slowLocalImports = process.argv.includes('--slow-local-imports');
 let pgControl, databaseDir, started = false, stopping = false;
 function run(executable, args, extra = {}, logName) {
   return new Promise((res, rej) => {
@@ -54,7 +57,7 @@ async function stop(code = 0) {
 }
 process.on('SIGINT', () => void stop()); process.on('SIGTERM', () => void stop());
 // Browser tooling can hang: bound the fixture stack's lifetime independently.
-setTimeout(() => { console.error('Local browser fixture lifetime expired'); void stop(); }, 30 * 60 * 1000).unref();
+setTimeout(() => { console.error('Local browser fixture lifetime expired'); void stop(); }, (slowLocalImports ? 45 : 30) * 60 * 1000).unref();
 process.stdin.setEncoding('utf8'); process.stdin.on('data', value => { if (value.trim() === 'stop') void stop(); });
 async function portAvailable(port) {
   const server = createServer();
@@ -63,8 +66,8 @@ async function portAvailable(port) {
   await new Promise(res => server.close(res));
   return assigned;
 }
-async function ready(url) {
-  const deadline = Date.now() + 300_000;
+async function ready(url, timeoutMs = 300_000) {
+  const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try { if ((await fetch(url, { signal: AbortSignal.timeout(1000) })).ok) return; } catch {}
     await new Promise(res => setTimeout(res, 500));
@@ -127,8 +130,17 @@ async function main() {
   service(python, ['-m', 'app.worker'], 'worker');
   service(python, ['-m', 'uvicorn', 'app.api:app', '--host', '127.0.0.1', '--port', String(executionPort)], 'execution');
   await ready(`http://127.0.0.1:${executionPort}/health`);
-  service(process.execPath, [join(apiBuild, 'dist/main.js')], 'api');
-  await ready('http://127.0.0.1:3101/api/v1/health/live');
+  console.log('ML_BROWSER_PHASE execution_ready');
+  // Fixture-only diagnostics expose error codes, never credentials, SQL, or body.
+  // Preserve the real exception filter and all authentication behavior.
+  const diagnosticPath = join(workspace, 'api-diagnostic.cjs');
+  writeFileSync(diagnosticPath, `const {HttpExceptionFilter}=require(${JSON.stringify(join(apiBuild, 'dist/common/filters/http-exception.filter.js'))});
+const original=HttpExceptionFilter.prototype.catch;
+HttpExceptionFilter.prototype.catch=function(error,host){console.error(JSON.stringify({event:'local_fixture_error',name:error?.constructor?.name,code:error?.code,sqlstate:error?.meta?.code,model:error?.meta?.modelName,column:error?.meta?.column}));return original.call(this,error,host);};
+require(${JSON.stringify(join(apiBuild, 'dist/main.js'))});\n`);
+  service(process.execPath, [diagnosticPath], 'api');
+  await ready('http://127.0.0.1:3101/api/v1/health/live', slowLocalImports ? 900_000 : 300_000);
+  console.log('ML_BROWSER_PHASE api_ready');
   service(process.execPath, [requireWeb.resolve('next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', '3100'], 'web', { NODE_ENV: 'production' });
   await ready('http://127.0.0.1:3100/login');
   console.log('ML_BROWSER_READY ' + workspace);

@@ -21,3 +21,35 @@ jobs:
       # Keep sklearn fits in a separate CI environment, out of the Office job.
       - run: pip install -r requirements-ml-test.lock
       - run: pytest -q tests/test_ml_core.py
+  torch-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build independent CPU compute image
+        run: |
+          mkdir -p /tmp/torch-context/app/workbench /tmp/torch-context/tests
+          cp -r app/workbench/ml app/workbench/torch /tmp/torch-context/app/workbench/
+          cp tests/test_torch_core.py tests/test_torch_contracts.py /tmp/torch-context/tests/
+          cp requirements-torch-cpu.lock requirements-ml.lock requirements-ml-test.lock /tmp/torch-context/
+          cp deploy/torch/Dockerfile.cpu-test /tmp/torch-context/Dockerfile
+          docker build -t workbench-torch-core /tmp/torch-context
+      - name: Actual bounded offline CPU fits and epoch recovery
+        run: |
+          mkdir -p torch-evidence
+          trap 'docker rm -f workbench-torch-core-test >/dev/null 2>&1 || true' EXIT
+          docker create --name workbench-torch-core-test --network none --read-only \
+            --cap-drop ALL --security-opt no-new-privileges --cpus 1 \
+            --memory 1g --memory-swap 1g --pids-limit 64 --ipc none \
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777 workbench-torch-core
+          docker inspect workbench-torch-core-test > torch-evidence/container.json
+          docker image inspect workbench-torch-core > torch-evidence/image.json
+          set -o pipefail
+          timeout --kill-after=5 600 docker start --attach workbench-torch-core-test | tee torch-evidence/tests.log
+          test "$(docker inspect workbench-torch-core-test --format '{{.State.ExitCode}}')" = 0
+          test "$(docker inspect workbench-torch-core-test --format '{{.State.OOMKilled}}')" = false
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: torch-cpu-core-evidence
+          path: torch-evidence/

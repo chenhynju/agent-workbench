@@ -1,0 +1,59 @@
+"""Control-plane contracts: importing this module never imports PyTorch."""
+import json
+from typing import Literal
+
+from pydantic import Field, model_validator
+
+from app.workbench.ml.contracts import Budget, Candidate, ExperimentPlan, Strict
+
+
+class ModelOptions(Strict):
+    hidden_dims: list[int] = Field(default_factory=lambda: [32, 16], min_length=1, max_length=2)
+    dropout: float = Field(default=0.0, ge=0, le=0.5)
+
+    @model_validator(mode='after')
+    def bounded(self):
+        if any(type(width) is not int or not 2 <= width <= 128 for width in self.hidden_dims):
+            raise ValueError('torch_hidden_width_limit')
+        return self
+
+
+class TrainingOptions(Strict):
+    epochs: int = Field(default=30, ge=1, le=50)
+    batch_size: Literal[16, 32, 64] = 32
+    learning_rate: float = Field(default=0.01, gt=0, le=0.1)
+    weight_decay: float = Field(default=0.0, ge=0, le=1)
+    patience: int = Field(default=8, ge=1, le=50)
+    gradient_clip: float = Field(default=1.0, gt=0, le=10)
+    optimizer: Literal['adam', 'sgd'] = 'adam'
+    num_workers: Literal[0] = 0
+    checkpoint_policy: Literal['epoch-boundary-v1'] = 'epoch-boundary-v1'
+
+
+class TorchPlan(ExperimentPlan):
+    engine: Literal['torch'] = 'torch'
+    template: Literal['tabular-mlp-v1'] = 'tabular-mlp-v1'
+    resource_profile: Literal['local-torch-cpu-development-v1'] = 'local-torch-cpu-development-v1'
+    candidates: list[Candidate] = Field(default_factory=lambda: [Candidate(algorithm='linear')], min_length=1, max_length=1)
+    budget: Budget = Field(default_factory=lambda: Budget(fits=3, wall_seconds=300, memory_mb=1024, encoded_features=128))
+    model: ModelOptions = Field(default_factory=ModelOptions)
+    training: TrainingOptions = Field(default_factory=TrainingOptions)
+
+    @model_validator(mode='after')
+    def cpu_profile(self):
+        if self.candidates[0].algorithm != 'linear' or self.budget.fits < 3:
+            raise ValueError('torch_dummy_linear_and_mlp_budget_required')
+        if not 512 <= self.budget.memory_mb <= 1024 or self.budget.wall_seconds > 300 or self.budget.encoded_features > 128:
+            raise ValueError('torch_cpu_profile_limit')
+        return self
+
+    def confirmable(self):
+        TorchPlan.model_validate_json(self.model_dump_json())
+        if self.questions:
+            raise ValueError('unanswered_questions')
+        return self.digest()
+
+    def baseline_plan(self):
+        payload = self.model_dump(mode='json', exclude={'engine', 'template', 'model', 'training'})
+        payload['resource_profile'] = 'local-cpu-development-v1'
+        return ExperimentPlan.model_validate_json(json.dumps(payload))

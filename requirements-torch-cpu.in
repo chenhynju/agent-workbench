@@ -1,0 +1,3 @@
+# Independent M3 CPU environment only. Never install into the Office worker.
+-r requirements-ml.lock
+torch==2.13.0+cpu

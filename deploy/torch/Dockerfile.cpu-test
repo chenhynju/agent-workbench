@@ -1,0 +1,17 @@
+# Dedicated compute acceptance image, never an Office or production image.
+FROM python:3.12-slim
+WORKDIR /work
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 libstdc++6 \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements-torch-cpu.lock requirements-ml.lock requirements-ml-test.lock ./
+RUN pip install --no-cache-dir --require-hashes --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-torch-cpu.lock \
+    && pip install --no-cache-dir -r requirements-ml-test.lock
+COPY app/workbench/ml ./app/workbench/ml
+COPY app/workbench/torch ./app/workbench/torch
+COPY tests/test_torch_core.py tests/test_torch_contracts.py ./tests/
+RUN touch tests/__init__.py
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONHASHSEED=42 \
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+    PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 HOME=/tmp
+USER 65534:65534
+CMD ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_torch_core.py", "tests/test_torch_contracts.py"]

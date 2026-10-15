@@ -46,9 +46,18 @@ class LocalPool:
                 "DOCKER_CONFIG=" + self.socket.rsplit("/", 1)[0] + "/client", "docker", *args]
 
     def docker(self, *args, timeout=20):
-        result = subprocess.run(self.command(*args), capture_output=True, timeout=timeout, check=False,
-                                env={k: v for k, v in os.environ.items() if k.upper() in {"SYSTEMROOT", "WINDIR", "PATH"}},
-                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        # WSL cold-start can outlive a single read timeout. Only read-only
+        # inventory queries may retry; create/start/remove outcomes stay fenced.
+        attempts = 2 if args and args[0] in {'ps', 'inspect'} else 1
+        for attempt in range(attempts):
+            try:
+                result = subprocess.run(self.command(*args), capture_output=True, timeout=timeout, check=False,
+                                        env={k: v for k, v in os.environ.items() if k.upper() in {"SYSTEMROOT", "WINDIR", "PATH"}},
+                                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                break
+            except subprocess.TimeoutExpired:
+                if attempt == attempts-1:
+                    raise
         if result.returncode:
             raise ValueError("local_container_control_failed")
         return result.stdout.decode("utf-8").strip()

@@ -153,10 +153,13 @@ class ExplorationPlan(Strict):
 
 def parse_plan(payload):
     value = json.loads(payload) if isinstance(payload, str) else payload
+    if value.get('engine') == 'torch':
+        from app.workbench.torch.contracts import TorchPlan
+        return TorchPlan.model_validate(value)
     return (ExplorationPlan if value.get("task") == "exploration" else ExperimentPlan).model_validate(value)
 
 
 def execution_plan(plan):
-    snapshot = ExperimentPlan.model_validate_json(plan.model_dump_json())
+    snapshot = parse_plan(plan.model_dump_json())
     snapshot.confirmable()
     return snapshot

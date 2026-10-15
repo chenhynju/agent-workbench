@@ -18,6 +18,19 @@ from tests.test_ml_vertical import cleaned_fixture, request
 pytest_plugins = ["tests.test_dataset_versions"]
 
 
+def stop_controller_tree(child):
+    """Terminate the owned venv launcher and its real interpreter descendants."""
+    if child.poll() is not None:
+        return
+    if os.name == 'nt':
+        subprocess.run(['taskkill', '/PID', str(child.pid), '/T', '/F'], check=True,
+                       capture_output=True, timeout=20,
+                       creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    else:
+        child.kill()
+    child.wait(timeout=15)
+
+
 @pytest.mark.skipif(os.getenv("ML_REAL_RECOVERY") != "1", reason="requires qualified dedicated local CPU pool")
 @pytest.mark.parametrize("mode", ["cancel", "controller_crash"])
 def test_actual_controller_cancel_and_crash_recovery(dataset_client, mode):
@@ -50,8 +63,7 @@ def test_actual_controller_cancel_and_crash_recovery(dataset_client, mode):
                 request(client, 'POST', f"/api/workbench/experiments/jobs/{job['id']}/cancel")
                 assert child.wait(timeout=150) == 0
             else:
-                child.kill()
-                child.wait(timeout=15)
+                stop_controller_tree(child)
                 # Advance only this fixture's lease deadline, without waiting two minutes.
                 with connection() as db:
                     db.execute('UPDATE wb_ml_jobs SET lease_until=? WHERE id=?', (time.time()-1, job['id']))
@@ -72,5 +84,4 @@ def test_actual_controller_cancel_and_crash_recovery(dataset_client, mode):
             Path(f'.test-runs/ml-real-{mode}.json').write_text(json.dumps({'job': job['id'], 'container': container, 'status': final['status'], 'fencing': final['fencing'], 'ledger': ledger, 'absence_verified': True}, indent=2), encoding='utf-8')
         finally:
             if child.poll() is None:
-                child.kill()
-                child.wait(timeout=15)
+                stop_controller_tree(child)
