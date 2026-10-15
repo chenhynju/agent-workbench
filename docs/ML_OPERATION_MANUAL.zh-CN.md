@@ -1,5 +1,7 @@
 # ML功能实际操作说明
 
+M3使用边界：首批MLP目前通过独立CPU计算验收，还没有公开API/页面或用户checkpoint上传入口。不要将TorchPlan交给旧办公Worker或旧sklearn池执行。当前进展见[M3首批实施状态](ML_M3_IMPLEMENTATION_STATUS.zh-CN.md)。
+
 ## 2026-10-15 操作补充
 
 完整包包含已关联评审报告的四种附件和执行记录，附件缺失或 hash 不符会拒绝生成；结果不确定任务进入租约恢复，不自动重训。[本轮证据和继续入口](ML_REMAINING_20261015.zh-CN.md)。生产训练仍禁用。

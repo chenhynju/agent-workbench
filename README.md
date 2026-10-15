@@ -24,6 +24,7 @@
 - [ML开发与运维记录](docs/ML_RUNBOOK.zh-CN.md)
 - [ML/DL产品、18任务试跑及通用深度学习规划存档](docs/ML_DL_PRODUCT_AND_TRIAL_ARCHIVE.zh-CN.md)
 - [ML/DL 35项开发清单](docs/ML_DL_DEVELOPMENT_CHECKLIST.zh-CN.md)
+- [M0–M2收尾与M3首批实现、实际测试和剩余门槛](docs/ML_M3_IMPLEMENTATION_STATUS.zh-CN.md)
 - [Google Calendar 配置](docs/GOOGLE_CALENDAR_SETUP.zh-CN.md)
 - [日历会前邮件提醒配置与验收](docs/CALENDAR_EMAIL_REMINDER_SETUP.zh-CN.md)
 - [2026-10-14 办公交付、线上测试与未通过项](docs/OFFICE_COMPLETION_REPORT.zh-CN.md)

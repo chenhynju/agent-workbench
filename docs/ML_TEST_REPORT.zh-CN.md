@@ -1,5 +1,7 @@
 # ML实际测试记录
 
+2026-10-15后续：KMeans及IsolationForest实际归档复跑通过，PCA仍遇本地控制超时；M3隔离CPU容器实际核心14项通过，主回归136通过/22跳过。完整日志与边界见[M3首批实施状态](ML_M3_IMPLEMENTATION_STATUS.zh-CN.md)。
+
 ## 2026-10-15 收尾验证
 
 隔离 PG/RLS 2 项、控制回归 8 项、Nest 8 项、实际报告导出与归档 1 项通过；全量 lint、隔离 Nest/Next build、定向 Ruff 通过。[日志、命令与失败边界](ML_REMAINING_20261015.zh-CN.md)。无监督全链路及浏览器剩余场景未通过。

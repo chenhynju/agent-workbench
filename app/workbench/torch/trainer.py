@@ -139,6 +139,7 @@ def train(plan, training_rows, validation_rows, split, *, resume=None, checkpoin
     if stop_after_epoch is not None and (type(stop_after_epoch) is not int or not 1 <= stop_after_epoch <= plan.training.epochs):
         raise ValueError('torch_checkpoint_boundary_invalid')
     started = time.monotonic()
+    cpu_started = time.process_time()
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     torch.manual_seed(plan.seed)
@@ -230,11 +231,13 @@ def train(plan, training_rows, validation_rows, split, *, resume=None, checkpoin
             'best_epoch': state['best_epoch'], 'completed_epoch': state['epoch'], 'curves': state['curves'],
             'validation': state['best_validation'], 'baseline': state['baseline'], 'baseline_selected': state['baseline_selected'],
             'fits': 3, 'fits_this_attempt': 1 if resume else 3,
-            'cpu_seconds': time.monotonic()-started, 'resume_boundary': 'epoch',
+            'cpu_seconds': time.process_time()-cpu_started, 'wall_seconds': time.monotonic()-started,
+            'resume_boundary': 'epoch',
             'status': 'paused' if state['epoch'] < options.epochs and not state['early_stopped'] else 'trained'}
 
 
 def infer(plan, rows, checkpoint, checksum, *, evaluate=False):
+    cpu_started, started = time.process_time(), time.monotonic()
     plan = TorchPlan.model_validate_json(plan.model_dump_json())
     plan.confirmable()
     state = unpack(checkpoint, checksum, plan)
@@ -249,6 +252,7 @@ def infer(plan, rows, checkpoint, checksum, *, evaluate=False):
         for row, value in zip(rows, predicted)]}
     if evaluate:
         result['test'] = metrics(model, rows, plan, state)
+    result.update(cpu_seconds=time.process_time()-cpu_started, wall_seconds=time.monotonic()-started)
     return result
 
 

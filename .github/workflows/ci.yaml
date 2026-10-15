@@ -41,6 +41,7 @@ jobs:
           docker create --name workbench-torch-core-test --network none --read-only \
             --cap-drop ALL --security-opt no-new-privileges --cpus 1 \
             --memory 1g --memory-swap 1g --pids-limit 64 --ipc none \
+            --env TORCH_WRITE_EVIDENCE_DIR=/tmp/torch-evidence \
             --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777 workbench-torch-core
           docker inspect workbench-torch-core-test > torch-evidence/container.json
           docker image inspect workbench-torch-core > torch-evidence/image.json
@@ -48,6 +49,7 @@ jobs:
           timeout --kill-after=5 600 docker start --attach workbench-torch-core-test | tee torch-evidence/tests.log
           test "$(docker inspect workbench-torch-core-test --format '{{.State.ExitCode}}')" = 0
           test "$(docker inspect workbench-torch-core-test --format '{{.State.OOMKilled}}')" = false
+          docker cp workbench-torch-core-test:/tmp/torch-evidence/. torch-evidence/
       - uses: actions/upload-artifact@v4
         if: always()
         with:

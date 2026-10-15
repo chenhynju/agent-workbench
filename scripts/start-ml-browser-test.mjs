@@ -52,7 +52,16 @@ async function stop(code = 0) {
   for (const child of children.reverse()) if (child.exitCode === null) {
     await run('taskkill', ['/PID', String(child.pid), '/T', '/F']).catch(() => {});
   }
-  if (started) await run(pgControl, ['-D', databaseDir, '-m', 'fast', '-w', '-t', '30', 'stop']).catch(console.error);
+  if (started) {
+    try {
+      await run(pgControl, ['-D', databaseDir, '-m', 'fast', '-w', '-t', '30', 'stop']);
+    } catch (error) {
+      if (existsSync(join(databaseDir, 'postmaster.pid'))) {
+        console.error('Disposable fixture fast stop timed out; stopping only its recorded cluster.');
+        await run(pgControl, ['-D', databaseDir, '-m', 'immediate', '-w', '-t', '30', 'stop']).catch(console.error);
+      }
+    }
+  }
   process.exit(code);
 }
 process.on('SIGINT', () => void stop()); process.on('SIGTERM', () => void stop());

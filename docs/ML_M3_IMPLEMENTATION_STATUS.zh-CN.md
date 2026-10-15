@@ -25,7 +25,10 @@ checkpoint绑定方案、划分、训练/验证数据hash、代码及CPU框架�
 - `.test-runs/m3-control-retry-20261015.log`：15 passed，131.23秒，控制合同、既有队列/预算/租约回归；没有在Office环境拟合模型。
 - 独立Linux CPU依赖为PyTorch `2.13.0+cpu`，从官方CPU索引解析；输入`requirements-torch-cpu.in`，完整hash锁`requirements-torch-cpu.lock`。通过哈希校验后仅安装到`.test-runs/torch-cpu-site-20261015`离线镜像暂存，不安装CUDA或改Office依赖。
 - `scripts/prepare-torch-runtime.py`制作隔离镜像源码/依赖上下文；`scripts/qualify-torch-cpu.sh`只使用已资格检查的临时Docker daemon，非root、只读根、无网络、1CPU/1GB/64pids/有界时长运行实际核心测试。
-- 实际MLP三任务、完整checkpoint恢复与新批预测结果必须以镜像资格测试日志为准，待回填最终结果；控制测试或torch import成功不能替代实际训练。
+- 本机离线Torch镜像构建传输上下文超时，`.test-runs/torch-cpu-qualification-20261015.log`保留失败；本地Torch池不标合格。
+- [真实CI 38748997656](https://github.com/chenhynju/agent-workbench/actions/runs/38748997656)全部通过：主回归136 passed/22 skipped（22.96秒），传统ML核心15 passed（2.26秒），独立Torch计算容器14 passed/1 warning（3.93秒）。真实跑了MLP回归/二分类/多分类、验证选best、120行独立test、新批预测、显式epoch暂停恢复一致性、泄漏/变更输入/损坏checkpoint/取消信号等检查。
+- 已下载`.test-runs/m3-ci-evidence-20261015/`并独立核对container.json：network=none、readonly=true、1CPU、1GB、64pids、user=65534:65534、无宿主目录bind。joblib在禁用共享内存的隔离环境降为串行，符合本次单CPU profile，warning未作为并行能力证明。
+- 以上是合成计算资格证据，不是租户公开API、完整模型导出或本地Torch池已经验收。补充模型/曲线/预测工件与实际CPU和wall时间分开计量后，将由下一次CI记录最终结果。
 
 ## 本批未完成项
 
