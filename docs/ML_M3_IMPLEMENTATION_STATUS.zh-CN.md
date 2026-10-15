@@ -6,7 +6,7 @@
 
 最新协议修复提交`19ee946`已推送；[CI 38795305537](https://github.com/chenhynju/agent-workbench/actions/runs/38795305537)全部通过：主回归152 passed/22 skipped（20.06秒）、传统ML 15 passed（1.92秒）、独立Torch 30 passed/1 warning（4.81秒）。工件下载至`.test-runs/m3-ci-protocol-19ee946/`，再次独立核对三类checkpoint SHA、epoch恢复模型hash/曲线一致及容器无网络、只读、1CPU/1GB、无宿主bind。以下旧CI结果保留以解释前后边界。
 
-本地聚焦控制测试31 passed（4.73秒），全仓Ruff通过。全量本地首次运行初始化失败，首错为沙箱系统临时目录无法创建pytest编号目录；不是训练拟合失败。后续使用独立工作区basetemp重试的结果另记录，不沿用Linux CI冒称Windows全量通过。
+本地聚焦控制测试31 passed（4.73秒），全仓Ruff通过。全量本地首次运行初始化失败，首错为沙箱系统临时目录无法创建pytest编号目录；不是训练拟合失败。工作区basetemp沙箱重试仍长时间停顿；获准隔离方式重试开始正常执行，已输出15个通过标记，但本轮有界验证结束前未完成，已停止，不记完整通过。完整主回归以同提交Linux CI的152 passed/22 skipped为证据，不冒称Windows全量通过。
 
 - 最后已完成的独立CI是[38751396729](https://github.com/chenhynju/agent-workbench/actions/runs/38751396729)，对应`ca59f89`：主回归136 passed/22 skipped（22.84秒）、传统ML 15 passed（5.55秒）、Torch 14 passed/1 warning（4.18秒）。后续代码改动不能沿用此结果冒称已通过计算验证。
 - 模型、曲线、独立test及新批预测已下载到`.test-runs/m3-ci-artifacts-final-20261015/`，逐个校验checkpoint SHA256和恢复前后模型hash/曲线一致性。三个任务各120行独立test：回归MAE 0.319765/RMSE 0.449205；二分类macro-F1 0.4；多分类macro-F1 0.291200。分类结果偏弱，仅证明实际计算和指标链路，不证明业务可用或优于线性基线。
