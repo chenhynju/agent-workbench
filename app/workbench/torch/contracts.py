@@ -1,10 +1,46 @@
 """Control-plane contracts: importing this module never imports PyTorch."""
 import json
+import re
 from typing import Literal
 
 from pydantic import Field, model_validator
 
 from app.workbench.ml.contracts import Budget, Candidate, ExperimentPlan, Strict
+
+
+def validate_execution_packet(packet):
+    """Validate the fixed compute protocol before importing any framework.
+
+    This is structural validation, not tenant authorization or checkpoint trust.
+    The controller must still verify the frozen plan and parent job ownership.
+    """
+    if not isinstance(packet, dict):
+        raise ValueError('invalid_torch_execution_packet')
+    action = packet.get('action')
+    fields = {
+        'train': ({'action', 'plan', 'train', 'validation', 'split'}, {'stop_after_epoch'}),
+        'resume': ({'action', 'plan', 'train', 'validation', 'split', 'checkpoint', 'checkpoint_sha256'}, {'stop_after_epoch'}),
+        'test': ({'action', 'plan', 'rows', 'checkpoint', 'checkpoint_sha256'}, set()),
+        'predict': ({'action', 'plan', 'rows', 'checkpoint', 'checkpoint_sha256'}, set()),
+    }
+    if not isinstance(action, str) or action not in fields:
+        raise ValueError('invalid_torch_execution_action')
+    required, optional = fields[action]
+    if required - packet.keys() or packet.keys() - required - optional:
+        raise ValueError('invalid_torch_execution_fields')
+    plan = TorchPlan.model_validate_json(json.dumps(packet['plan'], allow_nan=False))
+    plan.confirmable()
+    if 'stop_after_epoch' in packet:
+        boundary = packet['stop_after_epoch']
+        if type(boundary) is not int or not 1 <= boundary <= plan.training.epochs:
+            raise ValueError('invalid_torch_epoch_boundary')
+    if action != 'train':
+        if not isinstance(packet['checkpoint'], str) or not 1 <= len(packet['checkpoint']) <= 12_000_000:
+            raise ValueError('invalid_torch_checkpoint_envelope')
+        checksum = packet['checkpoint_sha256']
+        if not isinstance(checksum, str) or not re.fullmatch(r'[0-9a-f]{64}', checksum):
+            raise ValueError('invalid_torch_checkpoint_checksum')
+    return plan
 
 
 class ModelOptions(Strict):

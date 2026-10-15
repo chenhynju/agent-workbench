@@ -258,19 +258,11 @@ def infer(plan, rows, checkpoint, checksum, *, evaluate=False):
 
 def execute(packet):
     # Deliberately a fixed entrypoint, never eval/import of user-authored code.
-    allowed = {'action', 'plan', 'train', 'validation', 'split', 'rows', 'checkpoint', 'checkpoint_sha256', 'stop_after_epoch'}
-    if set(packet)-allowed:
-        raise ValueError('unknown_torch_execution_field')
-    plan = TorchPlan.model_validate_json(json.dumps(packet['plan']))
+    from app.workbench.torch.contracts import validate_execution_packet
+    plan = validate_execution_packet(packet)
     if packet['action'] in {'train', 'resume'}:
-        if 'rows' in packet or packet['action'] == 'train' and 'checkpoint' in packet:
-            raise ValueError('torch_training_packet_contains_holdout_or_checkpoint')
-        if packet['action'] == 'resume' and not packet.get('checkpoint'):
-            raise ValueError('torch_resume_checkpoint_required')
         return train(plan, packet['train'], packet['validation'], packet['split'], resume=packet.get('checkpoint'),
                      checkpoint_sha256=packet.get('checkpoint_sha256'), stop_after_epoch=packet.get('stop_after_epoch'))
-    if packet['action'] not in {'test', 'predict'} or any(key in packet for key in ('train', 'validation', 'stop_after_epoch')):
-        raise ValueError('invalid_torch_evaluation_packet')
     return infer(plan, packet['rows'], packet['checkpoint'], packet['checkpoint_sha256'], evaluate=packet['action'] == 'test')
 
 

@@ -72,7 +72,7 @@ def test_preprocessing_fit_is_training_only_and_packets_reject_holdout():
     state = unpack(result['checkpoint'], result['checkpoint_sha256'], plan)
     assert state['preprocessing']['columns'][0]['mean'] < 10
     assert 'VALIDATION_ONLY' not in state['preprocessing']['columns'][1]['categories']
-    with pytest.raises(ValueError, match='holdout'):
+    with pytest.raises(ValueError, match='execution_fields'):
         execute({'action': 'train', 'plan': plan.model_dump(mode='json'), 'train': training, 'validation': validation, 'split': split, 'rows': heldout})
     with pytest.raises(ValueError, match='split_overlap'):
         train(plan, training, validation, {**split, 'parts': {**split['parts'], 'test': split['parts']['train']}})

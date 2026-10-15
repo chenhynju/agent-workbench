@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from app.workbench.ml.contracts import parse_plan
 from app.workbench.ml.split import make_split
-from app.workbench.torch.contracts import TorchPlan
+from app.workbench.torch.contracts import TorchPlan, validate_execution_packet
 
 
 def fixture(task='regression'):
@@ -56,3 +56,39 @@ def test_control_plane_does_not_import_torch_framework():
     code = "import sys; from app.workbench.torch.contracts import TorchPlan; assert 'torch' not in sys.modules"
     result = subprocess.run([sys.executable, '-c', code], capture_output=True, timeout=30)
     assert result.returncode == 0, result.stderr.decode(errors='replace')
+
+
+@pytest.mark.parametrize('action', ['train', 'resume', 'test', 'predict'])
+def test_execution_actions_accept_only_their_own_complete_fields(action):
+    plan, rows = fixture()
+    packet = {'action': action, 'plan': plan.model_dump(mode='json')}
+    if action in {'train', 'resume'}:
+        packet.update(train=rows[:360], validation=rows[360:480], split=make_split(rows, plan), stop_after_epoch=1)
+    else:
+        packet['rows'] = rows[480:]
+    if action != 'train':
+        packet.update(checkpoint='structural-validation-only', checkpoint_sha256='a'*64)
+    assert validate_execution_packet(packet).digest() == plan.digest()
+    for field in packet.keys() - {'stop_after_epoch'}:
+        with pytest.raises(ValueError):
+            validate_execution_packet({key: value for key, value in packet.items() if key != field})
+    for field in {'train', 'validation', 'split', 'rows', 'checkpoint', 'checkpoint_sha256', 'arbitrary_code'} - packet.keys():
+        with pytest.raises(ValueError, match='execution_fields'):
+            validate_execution_packet({**packet, field: None})
+
+
+@pytest.mark.parametrize('boundary', [None, True, 0, -1, 13, 1.5, '1'])
+def test_execution_rejects_invalid_epoch_boundary(boundary):
+    plan, rows = fixture()
+    with pytest.raises(ValueError, match='epoch_boundary'):
+        validate_execution_packet({'action': 'train', 'plan': plan.model_dump(mode='json'),
+                                   'train': rows[:360], 'validation': rows[360:480],
+                                   'split': make_split(rows, plan), 'stop_after_epoch': boundary})
+
+
+@pytest.mark.parametrize('checkpoint,checksum', [('', 'a'*64), (None, 'a'*64), ('x', None), ('x', 'A'*64), ('x', 'a'*63)])
+def test_execution_rejects_invalid_checkpoint_envelope(checkpoint, checksum):
+    plan, rows = fixture()
+    with pytest.raises(ValueError, match='checkpoint'):
+        validate_execution_packet({'action': 'predict', 'plan': plan.model_dump(mode='json'),
+                                   'rows': rows[:2], 'checkpoint': checkpoint, 'checkpoint_sha256': checksum})
