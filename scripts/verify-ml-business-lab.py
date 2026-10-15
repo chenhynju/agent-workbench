@@ -1,0 +1,97 @@
+"""Validate prepared inputs, never train or call a service. Package after XLSX QA."""
+import csv
+import hashlib
+import json
+import os
+import zipfile
+from collections import Counter
+from pathlib import Path
+
+from app.workbench.data.governance import Dictionary
+from app.workbench.ml.contracts import ExperimentPlan, ExplorationPlan
+from app.workbench.ml.split import make_split
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'outputs/ml-business-lab-20261015'
+
+
+def read_csv(path, encoding='utf-8-sig'):
+    with path.open(encoding=encoding, newline='') as stream:
+        return list(csv.DictReader(stream))
+
+
+def main():
+    catalog = json.loads((OUT / 'catalog.json').read_text(encoding='utf-8'))
+    results = []
+    for task in catalog:
+        folder = OUT / task['id']
+        raw = read_csv(folder / 'history.csv')
+        assert len(raw) == 600
+        assert len({row['record_id'] for row in raw}) == 600
+        assert list(raw[0]) == task['columns']
+        rows = [{**{name: float(value) if name in task['numeric'] else value for name, value in row.items()}, '__wb_row_id': f'0:{index+2:05d}'} for index, row in enumerate(raw)]
+        ref = dict(version_id='INPUT_VALIDATION_ONLY_NOT_A_REGISTERED_VERSION', **{k: '0'*64 for k in ['logical_hash', 'file_sha256', 'schema_hash', 'governance_hash']})
+        payload = {**task['spec'], 'dataset_ref': ref}
+        model = ExplorationPlan if task['task'] == 'exploration' else ExperimentPlan
+        plan = model.model_validate_json(json.dumps(payload))
+        plan.confirmable()
+        policy = Dictionary.model_validate_json((folder / 'governance.template.json').read_text(encoding='utf-8'))
+        assert [c.name for c in policy.columns] == task['columns']
+        result = {'task': task['id'], 'input_status': 'VALIDATED', 'execution_status': 'NOT_RUN', 'rows': 600}
+        if task['target']:
+            split = make_split(rows, plan)
+            result['split_rows'] = {k: len(v) for k, v in split['parts'].items()}
+            assert all(len(split['parts'][k]) >= 20 for k in ['train', 'validation', 'test'])
+            if task['task'] != 'regression':
+                lookup = {row['__wb_row_id']: row for row in rows}
+                result['class_counts'] = {name: dict(Counter(lookup[key][task['target']] for key in split['parts'][name])) for name in ['train', 'validation', 'test']}
+            if task['strategy'] in {'group', 'temporal_group'}:
+                lookup = {row['__wb_row_id']: row for row in rows}
+                entities = [{lookup[key]['entity_id'] for key in split['parts'][name]} for name in ['train', 'validation', 'test']]
+                assert not (entities[0] & entities[1] or entities[1] & entities[2] or entities[0] & entities[2])
+            future = read_csv(folder / 'new_batch.csv')
+            assert len(future) == 60 and all(task['target'] not in row for row in future)
+            assert {r['record_id'] for r in future}.isdisjoint(r['record_id'] for r in raw)
+            pred = Dictionary.model_validate_json((folder / 'prediction_governance.template.json').read_text(encoding='utf-8'))
+            assert [c.name for c in pred.columns] == list(future[0])
+        if task['number'] == 6:
+            assert read_csv(folder / 'history_gb18030.csv', 'gb18030') == raw
+        if task['number'] == 18:
+            master = read_csv(folder / 'campaign_master.csv')
+            lookup = {row['entity_id']: row['channel'] for row in master}
+            assert len(master) == len(lookup) == 120
+            joined = [{**row, 'channel': lookup[row['entity_id']]} for row in read_csv(folder / 'campaign_daily.csv')]
+            assert joined == raw
+        if task['xlsx']:
+            from openpyxl import load_workbook
+            workbook = load_workbook(folder / 'history.xlsx', read_only=True, data_only=False)
+            assert workbook.sheetnames == ['History']
+            actual = list(workbook['History'].values)
+            assert list(actual[0]) == task['columns'] and len(actual) == 601
+            for expected, values in zip(rows, actual[1:]):
+                for key, value in zip(task['columns'], values):
+                    if key in task['numeric']:
+                        assert isinstance(value, (int, float)) and abs(value-expected[key]) < 1e-8
+                    else:
+                        assert isinstance(value, str) and value == expected[key]
+            workbook.close()
+        results.append(result)
+    provenance = {'synthetic': True, 'source': 'Locally generated illustrative business processes, not externally collected data', 'base_seed': 20261015, 'generator_sha256': hashlib.sha256((ROOT / 'scripts/build-ml-business-lab.py').read_bytes()).hexdigest(), 'tasks': len(results), 'historical_rows': 10800, 'new_prediction_rows': 900, 'fitted_models': 0, 'external_calls': 0, 'notes': 'INPUT validation and split feasibility only. Metrics and predictions must be generated by actual authorized product execution.'}
+    (OUT / 'INPUT_VALIDATION.json').write_text(json.dumps({'summary': provenance, 'tasks': results}, ensure_ascii=False, indent=2), encoding='utf-8')
+    members = []
+    for current, directories, files in os.walk(OUT, followlinks=False):
+        directories[:] = [name for name in directories if name != '.authoring']
+        members.extend(Path(current) / name for name in files if not name.endswith('.inspect.ndjson') and name not in {'authoring-input.json', 'MANIFEST.sha256.json'})
+    members.sort()
+    manifest = {path.relative_to(OUT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in members}
+    (OUT / 'MANIFEST.sha256.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
+    members.append(OUT / 'MANIFEST.sha256.json')
+    archive = OUT.parent / 'ml-business-lab-18-tasks-20261015.zip'
+    with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as bundle:
+        for path in members:
+            bundle.write(path, arcname=OUT.name+'/'+path.relative_to(OUT).as_posix())
+    print(json.dumps({'validated_tasks': len(results), 'files': len(members), 'zip': str(archive), 'sha256': hashlib.sha256(archive.read_bytes()).hexdigest()}, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()
