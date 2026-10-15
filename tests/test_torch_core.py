@@ -1,8 +1,8 @@
 """Actual fits: execute only in the independent CPU image/compute CI job."""
 import base64
+import gzip
 import json
 import os
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -53,18 +53,15 @@ def test_actual_mlp_validation_holdout_new_batch_and_exact_epoch_resume(task):
     changed[0]['x'] = '12345'
     with pytest.raises(ValueError, match='input_mismatch'):
         train(plan, changed, validation, split, resume=paused['checkpoint'], checkpoint_sha256=paused['checkpoint_sha256'])
-    evidence = os.getenv('TORCH_WRITE_EVIDENCE_DIR')
-    if evidence:
-        root = Path(evidence)
-        if str(root) != '/tmp/torch-evidence':
-            raise ValueError('compute_evidence_path_invalid')
-        root.mkdir(exist_ok=True)
+    if os.getenv('TORCH_EMIT_EVIDENCE') == '1':
         payload = {'synthetic': True, 'scope': 'isolated compute qualification, not registered tenant/API acceptance',
                    'plan': plan.model_dump(mode='json'), 'split': split, 'environment': environment(),
                    'training': full, 'test': tested, 'new_batch': result,
                    'resume': {'full_model_hash': full['model_hash'], 'resumed_model_hash': resumed['model_hash'],
                               'curves_match': full['curves'] == resumed['curves'], 'resumed_fits': resumed['fits_this_attempt']}}
-        (root / (task+'.json')).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
+        # tmpfs is unmounted after exit; transfer bounded evidence over stdout.
+        content = gzip.compress(json.dumps(payload, ensure_ascii=False).encode('utf-8'))
+        print('TORCH_EVIDENCE_V1:'+base64.b64encode(content).decode())
 
 
 def test_preprocessing_fit_is_training_only_and_packets_reject_holdout():
