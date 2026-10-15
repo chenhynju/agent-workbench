@@ -3,6 +3,7 @@
 Uses registered Office automation APIs, not Linux substitutes. Never uses or
 closes a pre-existing user workbook; aborts if the instance already has one.
 """
+
 import argparse
 import ctypes
 import hashlib
@@ -14,8 +15,8 @@ from pathlib import Path
 
 import pythoncom
 import win32com.client
-import win32process
 import win32gui
+import win32process
 
 
 def microsoft_instance(pid):
@@ -25,9 +26,11 @@ def microsoft_instance(pid):
     This retrieves the object model only; it does not send UI input.
     """
     windows = []
+
     def collect(hwnd, _):
         if win32process.GetWindowThreadProcessId(hwnd)[1] == pid:
             windows.append(hwnd)
+
     win32gui.EnumWindows(collect, None)
     children = []
     for hwnd in windows:
@@ -45,6 +48,7 @@ def microsoft_instance(pid):
         raise RuntimeError("Dedicated Excel native object unavailable")
     window = win32com.client.Dispatch(pythoncom.ObjectFromAddress(pointer.value, pythoncom.IID_IDispatch))
     return window.Application
+
 
 sys.stdout.reconfigure(encoding="utf-8")
 parser = argparse.ArgumentParser()
@@ -73,17 +77,29 @@ try:
     profile["build"] = str(app.Build)
     profile["application_path"] = str(app.Path)
     profile["application_name"] = str(app.Name)
-    if args.engine == "microsoft" and (not profile["version"].startswith("16.") or "kingsoft" in profile["application_path"].lower()):
+    if args.engine == "microsoft" and (
+        not profile["version"].startswith("16.") or "kingsoft" in profile["application_path"].lower()
+    ):
         raise RuntimeError("COM engine mismatch: Microsoft validation activated another application")
     if args.engine == "wps" and "kingsoft" not in profile["application_path"].lower():
         raise RuntimeError("COM engine mismatch: WPS validation activated another application")
     if args.owned_pid:
         marker = workspace / "data/office-compat/microsoft-launcher.pid"
-        if args.engine != "microsoft" or int(marker.read_text().strip()) != args.owned_pid or win32process.GetWindowThreadProcessId(app.Hwnd)[1] != args.owned_pid:
+        if (
+            args.engine != "microsoft"
+            or int(marker.read_text().strip()) != args.owned_pid
+            or win32process.GetWindowThreadProcessId(app.Hwnd)[1] != args.owned_pid
+        ):
             raise RuntimeError("Only the recorded dedicated validation launcher can be used")
         for index in range(app.Workbooks.Count, 0, -1):
             candidate = app.Workbooks(index)
-            if Path(str(candidate.FullName)).suffix or not candidate.Saved or candidate.Worksheets.Count != 1 or candidate.Worksheets(1).UsedRange.Address != "$A$1" or candidate.Worksheets(1).UsedRange.Value is not None:
+            if (
+                Path(str(candidate.FullName)).suffix
+                or not candidate.Saved
+                or candidate.Worksheets.Count != 1
+                or candidate.Worksheets(1).UsedRange.Address != "$A$1"
+                or candidate.Worksheets(1).UsedRange.Value is not None
+            ):
                 raise RuntimeError("Dedicated launcher contains nonempty/file workbooks; validation aborted")
             candidate.Close(SaveChanges=False)
     if app.Workbooks.Count != 0:
@@ -124,7 +140,11 @@ try:
     assert str(book.Worksheets("清洗明细").Cells(2, 1).Value) == "001"
     assert hashlib.sha256(source.read_bytes()).hexdigest() == source_hash
     profile["steps"].append("save_close_reopen_and_source_unchanged")
-    profile.update(status="functional_pass", saved_sha256=hashlib.sha256(saved.read_bytes()).hexdigest(), visual="pending_review")
+    profile.update(
+        status="functional_pass",
+        saved_sha256=hashlib.sha256(saved.read_bytes()).hexdigest(),
+        visual="pending_review",
+    )
 except Exception as error:
     profile.update(status="failed_or_blocked", error=str(error)[:500])
     print(json.dumps(profile, ensure_ascii=False), flush=True)

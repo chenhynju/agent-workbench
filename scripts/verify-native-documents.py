@@ -1,10 +1,11 @@
 """Native Office/WPS checks on copied synthetic Word/PPT files only."""
+
 import argparse
 import hashlib
 import json
 import shutil
-import sys
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -20,7 +21,10 @@ parser.add_argument("--label", required=True)
 parser.add_argument("--owned-pid", type=int)
 args = parser.parse_args()
 source = Path(args.source).resolve()
-if not source.is_relative_to(Path.cwd().resolve()) or source.suffix != {"word": ".docx", "ppt": ".pptx"}[args.kind]:
+if (
+    not source.is_relative_to(Path.cwd().resolve())
+    or source.suffix != {"word": ".docx", "ppt": ".pptx"}[args.kind]
+):
     raise SystemExit("Only workspace synthetic source files are accepted")
 root = Path("data/office-compat") / args.engine / args.label
 root.mkdir(parents=True, exist_ok=True)
@@ -37,21 +41,40 @@ if args.engine == "microsoft" and not args.owned_pid:
     startup = subprocess.STARTUPINFO()
     startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow = 0
-    executable = Path(r"C:\Program Files\Microsoft Office\root\Office16") / ("WINWORD.EXE" if args.kind == "word" else "POWERPNT.EXE")
+    executable = Path(r"C:\Program Files\Microsoft Office\root\Office16") / (
+        "WINWORD.EXE" if args.kind == "word" else "POWERPNT.EXE"
+    )
     if not executable.is_file():
         raise SystemExit("Verified Microsoft Office binary unavailable")
-    arguments = [str(executable), "/x", "/q", str(local.resolve())] if args.kind == "word" else [str(executable), "/AUTOMATION"]
+    arguments = (
+        [str(executable), "/x", "/q", str(local.resolve())]
+        if args.kind == "word"
+        else [str(executable), "/AUTOMATION"]
+    )
     launcher = subprocess.Popen(arguments, startupinfo=startup)
     args.owned_pid = launcher.pid
     Path(f"data/office-compat/microsoft-{args.kind}-launcher.pid").write_text(str(launcher.pid))
-profile = {"engine": args.engine, "kind": args.kind, "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(), "status": "not_run", "visual": "pending_review", "steps": []}
+profile = {
+    "engine": args.engine,
+    "kind": args.kind,
+    "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+    "status": "not_run",
+    "visual": "pending_review",
+    "steps": [],
+}
 app, document, owned = None, None, False
 pythoncom.CoInitialize()
 try:
-    identifier = {("microsoft", "word"): "Word.Application", ("wps", "word"): "kwps.Application", ("microsoft", "ppt"): "PowerPoint.Application", ("wps", "ppt"): "kwpp.Application"}[args.engine, args.kind]
+    identifier = {
+        ("microsoft", "word"): "Word.Application",
+        ("wps", "word"): "kwps.Application",
+        ("microsoft", "ppt"): "PowerPoint.Application",
+        ("wps", "ppt"): "kwpp.Application",
+    }[args.engine, args.kind]
     print("Starting isolated native check: " + identifier, flush=True)
     if args.owned_pid:
         from native_office_instance import native_application
+
         for attempt in range(20):
             try:
                 app = native_application(args.owned_pid, args.kind)
@@ -64,7 +87,11 @@ try:
         app = win32com.client.DispatchEx(identifier)
     profile.update(version=str(app.Version), application_path=str(app.Path))
     is_wps = "kingsoft" in profile["application_path"].lower()
-    if is_wps != (args.engine == "wps") or args.engine == "microsoft" and not profile["version"].startswith("16."):
+    if (
+        is_wps != (args.engine == "wps")
+        or args.engine == "microsoft"
+        and not profile["version"].startswith("16.")
+    ):
         raise RuntimeError("Native engine identity mismatch; no documents touched")
     collection = app.Documents if args.kind == "word" else app.Presentations
     if args.owned_pid:
@@ -83,7 +110,11 @@ try:
         app.DisplayAlerts = 0
         if document is None:
             document = app.Documents.Open(str(local.resolve()), False, False, False)
-        profile.update(toc_count=int(document.TablesOfContents.Count), inline_images=int(document.InlineShapes.Count), tables=int(document.Tables.Count))
+        profile.update(
+            toc_count=int(document.TablesOfContents.Count),
+            inline_images=int(document.InlineShapes.Count),
+            tables=int(document.Tables.Count),
+        )
         assert profile["toc_count"] >= 1 and profile["inline_images"] >= 1 and profile["tables"] >= 1
         document.Fields.Update()
         for index in range(1, document.TablesOfContents.Count + 1):
@@ -127,14 +158,21 @@ try:
             startup = subprocess.STARTUPINFO()
             startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
             startup.wShowWindow = 0
-            launcher = subprocess.Popen([str(Path(profile["application_path"]) / "POWERPNT.EXE"), "/AUTOMATION"], startupinfo=startup)
+            launcher = subprocess.Popen(
+                [str(Path(profile["application_path"]) / "POWERPNT.EXE"), "/AUTOMATION"], startupinfo=startup
+            )
             profile["reopen_pid"] = launcher.pid
             Path("data/office-compat/microsoft-ppt-launcher.pid").write_text(str(launcher.pid))
             from native_office_instance import native_application
+
             for attempt in range(20):
                 try:
                     app = native_application(launcher.pid, "ppt")
-                    if str(app.Version).startswith("16.") and "kingsoft" not in str(app.Path).lower() and app.Presentations.Count == 0:
+                    if (
+                        str(app.Version).startswith("16.")
+                        and "kingsoft" not in str(app.Path).lower()
+                        and app.Presentations.Count == 0
+                    ):
                         break
                 except Exception:
                     if attempt == 19:

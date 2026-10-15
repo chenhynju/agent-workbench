@@ -8,6 +8,7 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 *.log
+/build/
 console/node_modules/
 console/apps/*/node_modules/
 console/apps/*/.next/

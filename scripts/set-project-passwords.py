@@ -1,9 +1,10 @@
 """Rotate only this project's two login accounts; never print the password."""
+
+import base64
 import json
 import re
-from pathlib import Path
-
 from importlib.machinery import SourceFileLoader
+from pathlib import Path
 
 helper = SourceFileLoader("production_tools", "scripts/production-tools.py").load_module()
 password = json.loads(Path("password-change.local.json").read_text(encoding="utf-8"))["password"]
@@ -17,11 +18,13 @@ const result=await prisma.user.updateMany({where:{email:{in:['owner@agent.purela
 if(result.count!==2)throw Error('Expected two project accounts');console.log('Two project login accounts updated; old sessions revoked');}
 catch(e){console.error(e.message);process.exitCode=1;}finally{await prisma.$disconnect();}});
 """
-import base64
+
 encoded = base64.b64encode(program.encode()).decode()
-command = ("cd /opt/agent-workbench/releases/20261013-office1 && docker compose --env-file /opt/agent-workbench/shared/.env.production "
-           "-f compose.backend.yaml -f compose.office.yaml run --rm --no-deps -T console-migrate node -e "
-           '"eval(Buffer.from(\'' + encoded + "','base64').toString())\"")
+command = (
+    "cd /opt/agent-workbench/releases/20261013-office1 && docker compose --env-file /opt/agent-workbench/shared/.env.production "
+    "-f compose.backend.yaml -f compose.office.yaml run --rm --no-deps -T console-migrate node -e "
+    "\"eval(Buffer.from('" + encoded + "','base64').toString())\""
+)
 with helper.connect() as client:
     stdin, stdout, stderr = client.exec_command(command, timeout=60)
     stdin.write(json.dumps({"password": password}))
