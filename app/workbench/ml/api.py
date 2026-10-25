@@ -194,7 +194,15 @@ def packet_file(packet):
 def enqueue_packet(principal, plan_id, plan_hash, key, split_hash, packet, phase="train", additional_refs=()):
     """Remove this request's unused packet on rejection or idempotent replay."""
     from app.workbench.data.lifecycle import delete_registered
+    from app.workbench.ml.registry import require_registry_pool, requires_extension
     from app.workbench.storage import safe_path
+
+    if phase in {'train', 'test', 'predict', 'explore', 'replay'}:
+        with connection(principal) as db:
+            checked_plan = parse_plan(owned_plan(db, plan_id, principal)['payload'])
+        if requires_extension(checked_plan):
+            from app.workbench.ml.runtime import LocalPool
+            require_registry_pool(checked_plan, LocalPool.from_environment().config)
 
     ref, checksum = packet_file(packet)
     job = None

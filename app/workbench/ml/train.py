@@ -6,15 +6,26 @@ This module does not dispatch jobs, access databases, or accept serialized exter
 import hashlib
 import math
 import pickle
+import warnings
 from dataclasses import dataclass
 from decimal import Decimal
 
 import numpy as np
 from sklearn.compose import ColumnTransformer
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis, QuadraticDiscriminantAnalysis
 from sklearn.dummy import DummyClassifier, DummyRegressor
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.ensemble import (
+    HistGradientBoostingClassifier,
+    HistGradientBoostingRegressor,
+    RandomForestClassifier,
+    RandomForestRegressor,
+)
+from sklearn.exceptions import ConvergenceWarning
+from sklearn.gaussian_process import GaussianProcessRegressor
+from sklearn.gaussian_process.kernels import RBF
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.kernel_ridge import KernelRidge
+from sklearn.linear_model import BayesianRidge, ElasticNet, Lasso, LinearRegression, LogisticRegression, Ridge
 from sklearn.metrics import (
     average_precision_score,
     confusion_matrix,
@@ -23,8 +34,11 @@ from sklearn.metrics import (
     r2_score,
     root_mean_squared_error,
 )
+from sklearn.naive_bayes import GaussianNB
+from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, PolynomialFeatures, StandardScaler
+from sklearn.svm import SVC, SVR
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from threadpoolctl import threadpool_limits
 
@@ -88,9 +102,47 @@ def estimator(plan, candidate=None):
     if candidate.algorithm == "tree":
         cls = DecisionTreeRegressor if regression else DecisionTreeClassifier
         return cls(max_depth=candidate.max_depth, min_samples_leaf=candidate.min_leaf, random_state=plan.seed)
-    cls = RandomForestRegressor if regression else RandomForestClassifier
-    return cls(n_estimators=candidate.trees, max_depth=candidate.max_depth, min_samples_leaf=candidate.min_leaf,
-               random_state=plan.seed, n_jobs=1)
+    if candidate.algorithm == 'forest':
+        cls = RandomForestRegressor if regression else RandomForestClassifier
+        return cls(n_estimators=candidate.trees, max_depth=candidate.max_depth, min_samples_leaf=candidate.min_leaf,
+                   random_state=plan.seed, n_jobs=1)
+    if candidate.algorithm == 'ordinary_least_squares':
+        return LinearRegression(n_jobs=1)
+    if candidate.algorithm == 'lasso':
+        return Lasso(alpha=candidate.strength, max_iter=2000, selection='cyclic')
+    if candidate.algorithm == 'elastic_net':
+        return ElasticNet(alpha=candidate.strength, l1_ratio=candidate.l1_ratio if candidate.l1_ratio is not None else .5, max_iter=2000, selection='cyclic')
+    if candidate.algorithm == 'polynomial_ridge':
+        return Pipeline([('polynomial', PolynomialFeatures(degree=candidate.degree or 2, include_bias=False)),
+                         ('scale', StandardScaler()), ('ridge', Ridge(alpha=candidate.strength))])
+    if candidate.algorithm == 'bayesian_ridge':
+        return BayesianRidge(max_iter=300)
+    if candidate.algorithm == 'kernel_ridge':
+        return KernelRidge(alpha=candidate.strength, kernel=candidate.kernel or 'rbf')
+    if candidate.algorithm == 'gaussian_process':
+        # Fixed kernel: optimizer restarts would be hidden additional fitting work.
+        return GaussianProcessRegressor(kernel=RBF(length_scale=1.0, length_scale_bounds='fixed'),
+                                        alpha=candidate.strength, optimizer=None, normalize_y=True, random_state=plan.seed)
+    if candidate.algorithm == 'svm':
+        if regression:
+            return SVR(C=candidate.strength, kernel=candidate.kernel or 'rbf', degree=candidate.degree or 2, cache_size=64, max_iter=2000)
+        # probability=True runs hidden cross-validation. AP uses decision scores.
+        return SVC(C=candidate.strength, kernel=candidate.kernel or 'rbf', degree=candidate.degree or 2,
+                   cache_size=64, max_iter=2000, probability=False, random_state=plan.seed)
+    if candidate.algorithm == 'knn':
+        cls = KNeighborsRegressor if regression else KNeighborsClassifier
+        return cls(n_neighbors=candidate.neighbors or 5, algorithm='brute', weights='distance', n_jobs=1)
+    if candidate.algorithm == 'gaussian_nb':
+        return GaussianNB()
+    if candidate.algorithm == 'lda':
+        return LinearDiscriminantAnalysis(solver='lsqr', shrinkage='auto')
+    if candidate.algorithm == 'qda':
+        return QuadraticDiscriminantAnalysis(reg_param=candidate.reg_param if candidate.reg_param is not None else .1)
+    if candidate.algorithm == 'gradient_boosting':
+        cls = HistGradientBoostingRegressor if regression else HistGradientBoostingClassifier
+        return cls(max_iter=candidate.trees, max_depth=candidate.max_depth,
+                   min_samples_leaf=candidate.min_leaf, early_stopping=False, random_state=plan.seed)
+    raise ValueError('unknown_supervised_algorithm')
 
 
 def metrics(model, rows, plan):
@@ -106,7 +158,11 @@ def metrics(model, rows, plan):
                   "confusion_matrix": confusion_matrix(y, predictions, labels=model.classes_).tolist()}
         if plan.task == "binary_classification":
             index = model.classes_.tolist().index(plan.positive_label)
-            result["average_precision"] = float(average_precision_score(y == plan.positive_label, model.predict_proba(x)[:, index]))
+            if hasattr(model, 'predict_proba'):
+                ranking = model.predict_proba(x)[:, index]
+            else:
+                ranking = model.decision_function(x) * (1 if index == 1 else -1)
+            result["average_precision"] = float(average_precision_score(y == plan.positive_label, ranking))
     result["sample_count"] = len(rows)
     result["errors"] = [{"row_id": row["__wb_row_id"], "actual": actual.item() if hasattr(actual, "item") else actual,
                          "prediction": prediction.item() if hasattr(prediction, "item") else prediction,
@@ -152,6 +208,18 @@ def select(train_rows, validation_rows, plan, split_hash):
     x, y = matrix(train_rows, plan), labels(train_rows, plan)
     # Conservative pre-fit dense allocation bound including multiple matrix copies.
     width = sum(1 if f.kind == "numeric" else len({str(r[f.name]) for r in train_rows}) + 1 for f in plan.features)
+    for candidate in plan.candidates:
+        limits = {'gaussian_process': (500, 32), 'kernel_ridge': (1000, 128), 'svm': (2000, 128), 'knn': (2000, 128)}
+        if candidate.algorithm in limits:
+            rows_limit, width_limit = limits[candidate.algorithm]
+            if len(train_rows) > rows_limit or width > width_limit:
+                raise ValueError('algorithm_specific_resource_limit')
+        if candidate.algorithm == 'knn' and (candidate.neighbors or 5) > len(train_rows):
+            raise ValueError('neighbors_exceed_training_rows')
+        if candidate.algorithm == 'polynomial_ridge':
+            expanded = math.comb(width + (candidate.degree or 2), candidate.degree or 2) - 1
+            if expanded > plan.budget.encoded_features or expanded * len(train_rows) * 64 > plan.budget.memory_mb * 1024**2:
+                raise ValueError('polynomial_expansion_budget')
     if width > plan.budget.encoded_features or width * len(train_rows) * 8 * 8 > plan.budget.memory_mb * 1024**2:
         raise ValueError("encoded_feature_or_memory_budget")
     if any(all(r[f.name] is None for r in train_rows) for f in plan.features):
@@ -163,7 +231,12 @@ def select(train_rows, validation_rows, plan, split_hash):
         for candidate in [None, *plan.candidates]:
             name = candidate.algorithm if candidate else "dummy"
             model = Pipeline([("features", preprocessing(plan)), ("model", estimator(plan, candidate))])
-            model.fit(x, y)
+            with warnings.catch_warnings():
+                warnings.simplefilter('error', ConvergenceWarning)
+                try:
+                    model.fit(x, y)
+                except ConvergenceWarning as error:
+                    raise ValueError('supervised_did_not_converge') from error
             models[name] = model
             scores[name] = metrics(model, validation_rows, plan)
     lower = plan.task == "regression"

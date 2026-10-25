@@ -47,11 +47,28 @@ class SplitSpec(Strict):
 
 
 class Candidate(Strict):
-    algorithm: Literal["linear", "tree", "forest"]
+    algorithm: Literal["linear", "tree", "forest", "ordinary_least_squares", "lasso", "elastic_net",
+                       "polynomial_ridge", "bayesian_ridge", "kernel_ridge", "svm", "knn",
+                       "gaussian_nb", "lda", "qda", "gradient_boosting", "gaussian_process"]
     strength: float = Field(default=1.0, gt=0, le=100, allow_inf_nan=False)
     max_depth: int = Field(default=6, ge=1, le=12)
     trees: int = Field(default=40, ge=1, le=100)
     min_leaf: int = Field(default=2, ge=2, le=100)
+    # Omit unset extension fields: frozen v1 plans must retain their exact hash.
+    degree: int | None = Field(default=None, ge=2, le=3, exclude_if=lambda v: v is None)
+    l1_ratio: float | None = Field(default=None, ge=0, le=1, exclude_if=lambda v: v is None)
+    neighbors: int | None = Field(default=None, ge=1, le=31, exclude_if=lambda v: v is None)
+    kernel: Literal['linear', 'rbf', 'poly'] | None = Field(default=None, exclude_if=lambda v: v is None)
+    reg_param: float | None = Field(default=None, ge=0, le=1, exclude_if=lambda v: v is None)
+
+    @model_validator(mode='after')
+    def extension_options(self):
+        allowed = {'degree': {'polynomial_ridge', 'svm'}, 'l1_ratio': {'elastic_net'},
+                   'neighbors': {'knn'}, 'kernel': {'svm', 'kernel_ridge'}, 'reg_param': {'qda'}}
+        for option, algorithms in allowed.items():
+            if getattr(self, option) is not None and self.algorithm not in algorithms:
+                raise ValueError('algorithm_option_mismatch')
+        return self
 
 
 class Budget(Strict):
@@ -91,8 +108,13 @@ class ExperimentPlan(Strict):
         if self.task == "regression":
             if self.primary_metric not in {"mae", "rmse"} or not self.target_unit:
                 raise ValueError("regression_metric_and_unit_required")
+            if any(c.algorithm in {'gaussian_nb', 'lda', 'qda'} for c in self.candidates):
+                raise ValueError('classification_algorithm_for_regression')
         elif self.primary_metric not in {"f1_macro", "average_precision"}:
             raise ValueError("classification_metric_required")
+        elif any(c.algorithm in {'ordinary_least_squares', 'lasso', 'elastic_net', 'polynomial_ridge',
+                                  'bayesian_ridge', 'kernel_ridge', 'gaussian_process'} for c in self.candidates):
+            raise ValueError('regression_algorithm_for_classification')
         if self.task == "binary_classification" and self.positive_label is None:
             raise ValueError("positive_label_required")
         if self.task == "multiclass_classification" and self.primary_metric == "average_precision":
@@ -127,18 +149,26 @@ class ExplorationPlan(Strict):
     goal: str = Field(min_length=1, max_length=2000)
     sample_unit: str = Field(min_length=1, max_length=1000)
     features: list[Feature] = Field(min_length=1, max_length=100)
-    algorithm: Literal["kmeans", "pca", "isolation_forest"]
+    algorithm: Literal["kmeans", "pca", "isolation_forest", "gmm", "agglomerative", "dbscan", "spectral",
+                       "truncated_svd", "kernel_pca", "fast_ica"]
     components: int = Field(default=2, ge=2, le=20)
     seed: int = Field(default=42, ge=0, le=4294967295)
     budget: Budget = Field(default_factory=Budget)
     questions: list[str] = Field(default_factory=list, max_length=10)
     resource_profile: Literal["local-cpu-development-v1"] = "local-cpu-development-v1"
+    density_eps: float | None = Field(default=None, gt=0, le=10, exclude_if=lambda v: v is None)
+    min_samples: int | None = Field(default=None, ge=2, le=100, exclude_if=lambda v: v is None)
+    linkage: Literal['ward', 'average', 'complete'] | None = Field(default=None, exclude_if=lambda v: v is None)
 
     @model_validator(mode="after")
     def unique_features(self):
         names = [f.name for f in self.features]
         if len(names) != len(set(names)) or any(n.startswith("__wb_") for n in names):
             raise ValueError("invalid_feature_selection")
+        if self.algorithm != 'dbscan' and (self.density_eps is not None or self.min_samples is not None):
+            raise ValueError('density_options_require_dbscan')
+        if self.algorithm != 'agglomerative' and self.linkage is not None:
+            raise ValueError('linkage_requires_agglomerative')
         return self
 
     def digest(self):

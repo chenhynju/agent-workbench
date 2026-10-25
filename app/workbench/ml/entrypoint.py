@@ -33,7 +33,8 @@ def execute(packet):
             raise ValueError("exploration_encoded_memory_limit")
         transform = preprocessing(plan)
         values = transform.fit_transform(matrix(rows, plan))
-        result, model = explore(values, plan.algorithm, seed=plan.seed, components=plan.components, return_model=True)
+        result, model = explore(values, plan.algorithm, seed=plan.seed, components=plan.components, return_model=True,
+                                density_eps=plan.density_eps, min_samples=plan.min_samples, linkage=plan.linkage)
         sealed = pickle.dumps({"preprocessing": transform, "model": model, "plan_hash": plan.digest()}, protocol=5)
         return {"exploration": result, "row_ids": [r["__wb_row_id"] for r in rows], "fits": 1,
                 "frozen": base64.b64encode(sealed).decode(), "frozen_sha256": hashlib.sha256(sealed).hexdigest()}

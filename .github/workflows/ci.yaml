@@ -20,7 +20,7 @@ jobs:
           python-version: '3.12'
       # Keep sklearn fits in a separate CI environment, out of the Office job.
       - run: pip install -r requirements-ml-test.lock
-      - run: pytest -q tests/test_ml_core.py
+      - run: pytest -q tests/test_ml_core.py tests/test_ml_algorithms.py tests/test_ml_entrypoint.py
   torch-core:
     runs-on: ubuntu-latest
     timeout-minutes: 20
