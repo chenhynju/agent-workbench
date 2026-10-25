@@ -41,6 +41,34 @@ def queue(db, principal, plan, saved, key="job-create", quota=120, now=None):
     return enqueue(db, principal, saved["id"], plan.digest(), key, "a" * 64, "immutable-input", "b" * 64, quota, now=now)
 
 
+def test_unqualified_extension_rejected_before_packet_or_budget(dataset_client, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.workbench.ml import api
+    from app.workbench.ml.contracts import Candidate
+    from app.workbench.ml.runtime import LocalPool
+
+    _, root = dataset_client
+    principal, plan, _ = confirmed(root)
+    plan.candidates = [Candidate(algorithm='bayesian_ridge')]
+    with connection(principal) as db:
+        db.execute('BEGIN IMMEDIATE')
+        saved = create_plan(db, plan, principal, 'extension-plan')
+        confirm_plan(db, saved['id'], principal, 1, plan.digest())
+
+    monkeypatch.setattr(LocalPool, 'from_environment', classmethod(lambda cls: SimpleNamespace(config={})))
+
+    def forbidden_packet(*args, **kwargs):
+        raise AssertionError('packet must not be persisted for an unqualified algorithm')
+
+    monkeypatch.setattr(api, 'packet_file', forbidden_packet)
+    with pytest.raises(ValueError, match='requalified_cpu_image'):
+        api.enqueue_packet(principal, saved['id'], plan.digest(), 'extension-job', 'a' * 64, {})
+    with connection(principal) as db:
+        assert db.execute('SELECT count(*) FROM wb_ml_jobs').fetchone()[0] == 0
+        assert db.execute('SELECT count(*) FROM wb_ml_cpu_ledger').fetchone()[0] == 0
+
+
 def test_budget_idempotence_and_owner_isolation(dataset_client):
     _, root = dataset_client
     principal, plan, saved = confirmed(root)
