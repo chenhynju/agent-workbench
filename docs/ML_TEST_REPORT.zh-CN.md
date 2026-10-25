@@ -1,6 +1,6 @@
 # ML实际测试记录
 
-2026-10-26最新：`75241be`独立CI传统ML57通过、Torch30通过、主回归160通过/23跳过；本地控制测试39通过、前端lint及隔离构建通过。命令、日志、后续提交与剩余门槛见[算法扩展测试记录](ML_ALGORITHM_EXTENSION_20261026.zh-CN.md)。下文保留历史结果。
+2026-10-26最新：`cb0f2b9`独立CI传统ML57通过、Torch30通过、主回归164通过/23跳过；本地控制测试39通过、预算前拒绝测试所在账本回归4通过，前端lint及隔离构建通过。命令、日志与剩余门槛见[算法扩展测试记录](ML_ALGORITHM_EXTENSION_20261026.zh-CN.md)。下文保留历史结果。
 
 最新已完成CI：[38795305537](https://github.com/chenhynju/agent-workbench/actions/runs/38795305537)，提交`19ee946`：152 passed/22 skipped，传统ML 15 passed，独立Torch 30 passed/1 warning；三类checkpoint和恢复一致性工件下载后再次核验通过。Windows全量首次运行受沙箱临时目录创建失败阻断，不能称本机全量通过。
 

@@ -1,5 +1,7 @@
 # 2026-10-26 算法扩展实施与验证
 
+最终代码提交`cb0f2b9`，[CI 40242421802](https://github.com/chenhynju/agent-workbench/actions/runs/40242421802)三作业全部成功，完整日志已读取并保存至`.test-runs/ml-algorithms-ci-cb0f2b9-20261026.log`：主回归**164 passed / 23 skipped（23.29秒）**，独立ML **57 passed（4.13秒，无warning）**，隔离Torch **30 passed / 1 warning（5.10秒）**。新增资格拒绝测试证明：不匹配镜像在packet写入前失败，任务表与CPU账本均无预占记录。本地Nest数据回归6通过、治理8通过。以下首次CI记录保留为变更历史。
+
 ## 已实现
 
 传统ML受控白名单扩至16个监督算法标识、10个探索标识；监督标识按任务映射回归/分类实现。新增OLS、Lasso、ElasticNet、多项式Ridge、BayesianRidge、KernelRidge、GPR、SVM/SVR、KNN、GaussianNB、LDA/QDA、HistGradientBoosting，以及GMM、凝聚层次、DBSCAN、谱聚类、TruncatedSVD、KernelPCA、FastICA。完整任务、参数和限制见[算法目录](ML_DL_ALGORITHM_CATALOG.zh-CN.md)。没有新增依赖或升级锁。
@@ -34,4 +36,4 @@
 5. DL保持现有表格MLP核心；公开调度/UI与多模态模板是后续开发，未集成CNN、RNN或Transformer。下一步按[目录中的DL路线](ML_DL_ALGORITHM_CATALOG.zh-CN.md)逐模板验收。
 6. 数据用途守卫现网旧代码与留存schema缺失仍按[数据接口审计](DATA_ANALYSIS_DATASETS_API_TEST_REPORT_20261026.zh-CN.md)跟踪，不能因本次算法CI通过标为修复上线。
 
-新增诊断与目录一致性测试的最终提交CI在后续补录，不将上述旧提交数字冒充新提交结果。
+新增诊断、目录一致性及预算前拒绝验证的最终提交CI见本文顶部；生产门槛没有因此自动关闭。
