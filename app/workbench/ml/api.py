@@ -259,8 +259,18 @@ def visible_result(db, row, principal):
 
 @router.get("/capabilities")
 def capabilities(principal=Depends(auth)):
-    return {"local_training": pool_available(), "production_training": False, "planning": "manual_review_or_team_model",
-            "resource_profile": "local-cpu-development-v1"}
+    from app.workbench.ml.registry import REGISTRY_VERSION, catalog, pool_matches_registry
+    extended = False
+    available = pool_available()
+    if available:
+        from app.workbench.ml.runtime import LocalPool
+        try:
+            extended = pool_matches_registry(LocalPool.from_environment().config)
+        except (ValueError, OSError, KeyError):
+            extended = False
+    return {"local_training": available, "production_training": False, "planning": "manual_review_or_team_model",
+            "resource_profile": "local-cpu-development-v1", "algorithm_registry": REGISTRY_VERSION,
+            "algorithms": catalog(), "extended_algorithms_ready": extended}
 
 
 @router.get("/datasets/{identifier}")

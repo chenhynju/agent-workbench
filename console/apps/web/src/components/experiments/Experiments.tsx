@@ -8,6 +8,8 @@ import { Button, Card, Input, Textarea } from '@/components/ui';
 
 type Field = {name:string;logical_dtype:string;role:string;privacy:string;available_at:string;unit?:string;label_definition?:string};
 type Metadata = {dataset_ref:Record<string,string>;dictionary:{columns:Field[]};profile:{row_count:number};local_training:boolean};
+type Algorithm = {id:string;label:string;task:string;requires_requalification:boolean};
+type Capabilities = {algorithms:Algorithm[];extended_algorithms_ready:boolean};
 type Plan = {id:string;payload:string;revision:number;plan_hash:string;status:string};
 type Job = {id:string;plan_id:string;status:string;phase:string;reserved_seconds:number;charged_seconds:number|null;error_code:string|null;result?:Record<string,unknown>;events?:{kind:string;detail:string;fencing:number}[]};
 type Proposal = {id:string;status:string;error_code?:string;result?:{proposal?:{plan:Record<string,unknown>|null;questions:string[];rationale:string};report?:{summary:string;limitations:string[];evidence:string[]};office?:{files:{name:string}[];office_compatibility:string};review:{accepted:boolean;issues:string[]}};events?:{stage:string;detail:string}[]};
@@ -18,6 +20,8 @@ export default function Experiments(){
   const [dataset,setDataset]=useState(query.get('dataset')||'');const [meta,setMeta]=useState<Metadata|null>(null);
   const [goal,setGoal]=useState('');const [sample,setSample]=useState('');const [predictionTime,setPredictionTime]=useState('');
   const [task,setTask]=useState('regression');const [positive,setPositive]=useState('');
+  const [capabilities,setCapabilities]=useState<Capabilities|null>(null);
+  const [candidates,setCandidates]=useState(['linear','tree','forest']);
   const [predictVersion,setPredictVersion]=useState('');const [algorithm,setAlgorithm]=useState('kmeans');
   const [draft,setDraft]=useState('');const [saved,setSaved]=useState<Plan|null>(null);const [approved,setApproved]=useState(false);
   const [proposal,setProposal]=useState<Proposal|null>(null);
@@ -27,6 +31,12 @@ export default function Experiments(){
   const scope=useRef('');scope.current=`${org}:${dataset}`;
   const selectedId=selected?.id;const selectedRef=useRef(selectedId);selectedRef.current=selectedId;
   const request=useRef({body:'',key:''});
+  useEffect(()=>{setCapabilities(null);setCandidates(['linear','tree','forest']);setAlgorithm('kmeans');
+    if(!org||!hasPerm('experiments:read'))return;
+    const abort=new AbortController();
+    api.get<Capabilities>('/experiments/capabilities',{signal:abort.signal}).then(r=>{if(!abort.signal.aborted)setCapabilities(r.data);}).catch(()=>{});
+    return()=>abort.abort();
+  },[org,hasPerm]);
   useEffect(()=>{setContentScope(`${org}:${dataset}`);setMeta(null);setSaved(null);setDraft('');setApproved(false);setJobs([]);setSelected(null);setProposal(null);setDownload(null);setGoal('');setSample('');setPredictionTime('');setPredictVersion('');setError('');setBusy(false);request.current={body:'',key:''};
     downloadUrls.current.forEach(url=>URL.revokeObjectURL(url));downloadUrls.current=[];
     if(!org||!hasPerm('experiments:read')||!dataset)return;
@@ -43,7 +53,7 @@ export default function Experiments(){
     const features=meta.dictionary.columns.filter(f=>f.role==='feature'&&f.available_at==='before_prediction'&&['public','internal'].includes(f.privacy)&&f.logical_dtype!=='datetime').map(f=>({name:f.name,kind:f.logical_dtype==='decimal'?'numeric':'categorical',unit:f.unit||null,available_at:'before_prediction',privacy:f.privacy}));
     const entity=meta.dictionary.columns.find(f=>f.role==='entity');
     const value=task==='exploration'?{schema_version:1,dataset_ref:meta.dataset_ref,goal,task,sample_unit:sample,features,algorithm,components:2,seed:42,budget:{fits:1,wall_seconds:120,memory_mb:512,encoded_features:100},questions:[],resource_profile:'local-cpu-development-v1'}:{schema_version:1,dataset_ref:meta.dataset_ref,goal,task,target:target?.name,target_unit:target?.unit||null,label_definition:target?.label_definition||'',positive_label:task==='binary_classification'?positive:null,sample_unit:sample,prediction_time:predictionTime,features,
-      split:{strategy:entity?'group':'random',entity_key:entity?.name||null},candidates:[{algorithm:'linear'},{algorithm:'tree'},{algorithm:'forest'}],primary_metric:task==='regression'?'mae':'f1_macro',seed:42,budget:{fits:4,wall_seconds:120,memory_mb:512,encoded_features:1000},questions:[],resource_profile:'local-cpu-development-v1'};
+      split:{strategy:entity?'group':'random',entity_key:entity?.name||null},candidates:candidates.map(algorithm=>({algorithm})),primary_metric:task==='regression'?'mae':'f1_macro',seed:42,budget:{fits:candidates.length+1,wall_seconds:120,memory_mb:512,encoded_features:1000},questions:[],resource_profile:'local-cpu-development-v1'};
     setDraft(JSON.stringify(value,null,2));setSaved(null);setApproved(false);setError('');
   }
   useEffect(()=>{if(!proposal||!['queued','running'].includes(proposal.status))return;const captured=scope.current;const id=proposal.id;let active=true;
@@ -69,8 +79,9 @@ export default function Experiments(){
         <label className="block">目标<Textarea aria-label="实验目标" value={goal} onChange={e=>setGoal(e.target.value)}/></label>
         <label className="block">每行代表什么<Input aria-label="样本单位" value={sample} onChange={e=>setSample(e.target.value)}/></label>
         <label className="block">预测发生时点<Input aria-label="预测时点" value={predictionTime} onChange={e=>setPredictionTime(e.target.value)}/></label>
-        <label className="block">任务<select aria-label="实验任务类型" value={task} onChange={e=>setTask(e.target.value)} className="ml-3 rounded border p-2"><option value="regression">回归</option><option value="binary_classification">二分类</option><option value="multiclass_classification">多分类</option><option value="exploration">无标签探索</option></select></label>
-        {task==='exploration'&&<label>算法<select value={algorithm} onChange={e=>setAlgorithm(e.target.value)}><option value="kmeans">KMeans分群</option><option value="pca">PCA降维</option><option value="isolation_forest">IsolationForest异常筛查</option></select><p>只报告结构指标或异常分数，无标签准确率。</p></label>}
+        <label className="block">任务<select aria-label="实验任务类型" value={task} onChange={e=>{setTask(e.target.value);setCandidates(['linear','tree','forest']);}} className="ml-3 rounded border p-2"><option value="regression">回归</option><option value="binary_classification">二分类</option><option value="multiclass_classification">多分类</option><option value="exploration">无标签探索</option></select></label>
+        {task==='exploration'&&<label>算法<select aria-label="探索算法" value={algorithm} onChange={e=>setAlgorithm(e.target.value)}>{(capabilities?.algorithms?.filter(a=>a.task==='exploration')||[{id:'kmeans',label:'KMeans分群'},{id:'pca',label:'PCA降维'},{id:'isolation_forest',label:'IsolationForest异常筛查'}]).map(a=><option key={a.id} value={a.id} disabled={'requires_requalification' in a&&a.requires_requalification&&!capabilities?.extended_algorithms_ready}>{a.label}{'requires_requalification' in a&&a.requires_requalification&&!capabilities?.extended_algorithms_ready?'（待验证运行池）':''}</option>)}</select><p>只报告结构指标或异常分数，无标签准确率。DBSCAN、层次和谱聚类只处理本批数据。</p></label>}
+        {task!=='exploration'&&capabilities?.algorithms&&<fieldset className="rounded border p-3"><legend>候选算法（最多3个，另含Dummy基线）</legend><div className="grid gap-2 sm:grid-cols-2">{capabilities.algorithms.filter(a=>a.task==='both'||a.task===(task==='regression'?'regression':'classification')).map(a=><label key={a.id} className="text-sm"><input type="checkbox" className="mr-2" checked={candidates.includes(a.id)} disabled={(a.requires_requalification&&!capabilities.extended_algorithms_ready)||(!candidates.includes(a.id)&&candidates.length>=3)||(candidates.includes(a.id)&&candidates.length===1)} onChange={e=>setCandidates(current=>e.target.checked?[...current,a.id]:current.filter(id=>id!==a.id))}/>{a.label}{a.requires_requalification&&!capabilities.extended_algorithms_ready?'（待验证运行池）':''}</label>)}</div></fieldset>}
         {task==='binary_classification'&&<label className="block">正类原值<Input aria-label="正类" value={positive} onChange={e=>setPositive(e.target.value)}/></label>}
         <Button disabled={busy||!goal||!hasPerm('experiments:plan')} onClick={()=>action(propose)}>团队Planner规划与Reviewer审阅</Button>
         <Button disabled={!goal||!sample||(task!=='exploration'&&!predictionTime)||!hasPerm('experiments:plan')} onClick={generate}>生成结构草案（程序工具）</Button><p className="text-xs text-slate-500">程序草案根据已发布字段生成结构。团队规划需要授权字段用途和在线模型；必要业务问题会显示在下方。</p></>}

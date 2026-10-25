@@ -8,15 +8,19 @@ from app.workbench.ml.split import make_split
 from tests.test_ml_core import bundles, fixture
 
 
-def test_fixed_train_test_predict_packets_and_no_test_labels_in_training():
+@pytest.mark.parametrize('algorithm', [None, 'ordinary_least_squares', 'polynomial_ridge'])
+def test_fixed_train_test_predict_packets_and_no_test_labels_in_training(algorithm):
     rows, plan = fixture()
+    if algorithm:
+        from app.workbench.ml.contracts import Candidate
+        plan.candidates = [Candidate(algorithm=algorithm)]
     split = make_split(rows, plan)
     train, validation, test = bundles(rows, split)
     packet = {"action": "train", "plan": plan.model_dump(mode="json"), "split": split, "train": train, "validation": validation}
     with pytest.raises(ValueError, match="heldout"):
         execute({**packet, "test": test})
     frozen = execute(packet)
-    assert frozen["fits"] == 4 and "test" not in frozen
+    assert frozen["fits"] == (2 if algorithm else 4) and "test" not in frozen
     sealed = {k: frozen[k] for k in ("frozen", "frozen_sha256", "freeze_hash")}
     scores = execute({"action": "test", "plan": plan.model_dump(mode="json"), "test": test, **sealed})
     assert scores["test"]["sample_count"] == 120 and scores["test"]["mae"] < .03
@@ -30,7 +34,7 @@ def test_fixed_train_test_predict_packets_and_no_test_labels_in_training():
     assert prediction["predictions"][0]["row_id"] == "new:1"
 
 
-@pytest.mark.parametrize("algorithm", ["kmeans", "pca", "isolation_forest"])
+@pytest.mark.parametrize("algorithm", ["kmeans", "pca", "isolation_forest", "gmm", "dbscan", "truncated_svd"])
 def test_unlabeled_entrypoint_real_model_and_no_accuracy(algorithm):
     rows, supervised = fixture()
     plan = ExplorationPlan.model_validate({"dataset_ref": supervised.dataset_ref.model_dump(mode="json"), "goal": "inspect structure", "sample_unit": "synthetic event", "features": [f.model_dump(mode="json") for f in supervised.features], "algorithm": algorithm})

@@ -7,7 +7,7 @@ pytest.importorskip('sklearn')
 from app.workbench.ml.contracts import Candidate, ExperimentPlan
 from app.workbench.ml.explore import explore
 from app.workbench.ml.split import make_split
-from app.workbench.ml.train import evaluate, freeze, predict, select
+from app.workbench.ml.train import evaluate, freeze, metrics, predict, select
 from tests.test_ml_core import bundles, fixture
 
 
@@ -80,3 +80,36 @@ def test_expensive_algorithms_rejected_before_fit():
         select(rows[:501], rows[501:], plan, 'a' * 64)
     with pytest.raises(ValueError, match='resource_limit'):
         explore(np.zeros((501, 3)), 'spectral')
+
+
+def test_svm_ranking_respects_positive_class_at_index_zero():
+    rows, plan = fixture('binary_classification')
+    # Positive label sorts before the negative label.
+    for row in rows:
+        row['target'] = 'a_positive' if float(row['x']) > 5 else 'z_negative'
+    plan.positive_label = 'a_positive'
+    plan.candidates = [Candidate(algorithm='svm')]
+    split = make_split(rows, plan)
+    train, validation, _ = bundles(rows, split)
+    selection = select(train, validation, plan, split['hash'])
+    model = selection.models['svm']
+    assert model.classes_.tolist()[0] == 'a_positive'
+    assert metrics(model, validation, plan)['average_precision'] > .99
+
+
+def test_nonconverged_fit_cannot_be_reported_as_success(monkeypatch):
+    import warnings
+
+    from sklearn.exceptions import ConvergenceWarning
+    from sklearn.svm import SVR
+
+    def unfinished(*args, **kwargs):
+        warnings.warn('iteration budget exhausted', ConvergenceWarning)
+
+    monkeypatch.setattr(SVR, 'fit', unfinished)
+    rows, plan = fixture()
+    plan.candidates = [Candidate(algorithm='svm')]
+    split = make_split(rows, plan)
+    train, validation, _ = bundles(rows, split)
+    with pytest.raises(ValueError, match='did_not_converge'):
+        select(train, validation, plan, split['hash'])
