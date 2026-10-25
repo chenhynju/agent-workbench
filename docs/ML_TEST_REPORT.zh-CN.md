@@ -1,5 +1,7 @@
 # ML实际测试记录
 
+2026-10-26最新：`75241be`独立CI传统ML57通过、Torch30通过、主回归160通过/23跳过；本地控制测试39通过、前端lint及隔离构建通过。命令、日志、后续提交与剩余门槛见[算法扩展测试记录](ML_ALGORITHM_EXTENSION_20261026.zh-CN.md)。下文保留历史结果。
+
 最新已完成CI：[38795305537](https://github.com/chenhynju/agent-workbench/actions/runs/38795305537)，提交`19ee946`：152 passed/22 skipped，传统ML 15 passed，独立Torch 30 passed/1 warning；三类checkpoint和恢复一致性工件下载后再次核验通过。Windows全量首次运行受沙箱临时目录创建失败阻断，不能称本机全量通过。
 
 最新增量：执行协议字段隔离、必填参数、epoch与checkpoint封套校验及只读Docker调用边界共31项本地通过（4.73秒），全仓Ruff通过。`ca59f89`独立计算CI为主回归136 passed/22 skipped、传统ML 15 passed、Torch 14 passed；新增协议改动的独立计算CI另行记录，不能沿用旧结果。三类实际模型工件、偏弱分类指标及浏览器A/B/A证据见[M3实施状态](ML_M3_IMPLEMENTATION_STATUS.zh-CN.md)。

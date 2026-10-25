@@ -58,6 +58,8 @@ def test_actual_unlabeled_fits_have_honest_metrics(algorithm):
     if 'labels' in result:
         assert len(result['labels']) == len(x)
         assert result['new_sample_prediction'] == (algorithm == 'gmm')
+        if algorithm == 'spectral':
+            assert 'neighbor_graph_disconnected_review_required' in result['diagnostics']
         if algorithm == 'gmm':
             assert np.allclose(np.sum(result['probabilities'], axis=1), 1.)
             assert len(model.predict(x[:2])) == 2

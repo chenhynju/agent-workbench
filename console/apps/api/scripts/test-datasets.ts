@@ -90,3 +90,25 @@ test('Retention publication uses datasets:manage and signs the exact policy body
     assert.deepEqual(await service.request(org, 'actor', 'POST', path, body), { revision: 1 });
   } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
 });
+
+test('One-use file replay is a conflict while other internal authentication errors stay gateway failures', async () => {
+  let detail = 'Replayed internal request';
+  const server = createServer((_req, res) => {
+    res.statusCode = 401;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ detail }));
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const service = new AgentsService(new ConfigService({ AGENT_BRIDGE_SECRET: 'file-test-only-secret-longer-than-32-characters',
+      AGENT_SERVICE_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}` }));
+    const org: OrgContext = { organizationId: 'org-a', membershipId: 'membership', roleIds: [], roleKeys: ['OWNER'],
+      perms: ['agent:read'], dataScopes: ['ALL'] };
+    const path = '/api/workbench/artifacts/12345678-1234-1234-1234-123456789abc';
+    const status = (expected: number) => (error: unknown) => (error as { getStatus(): number }).getStatus() === expected;
+    await assert.rejects(service.request(org, 'actor', 'GET', path, undefined, undefined, 'verified-file-context'), status(409));
+    await assert.rejects(service.request(org, 'actor', 'GET', path), status(502));
+    detail = 'Invalid internal signature';
+    await assert.rejects(service.request(org, 'actor', 'GET', path, undefined, undefined, 'verified-file-context'), status(502));
+  } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
+});

@@ -23,7 +23,7 @@ export default function RetentionReview({ id, scopeKey, canManage }: { id: strin
     const controller = new AbortController(); setData(null); setError('');
     api.get<Status>(`/datasets/${id}/retention`, { signal: controller.signal }).then(r => {
       if (!controller.signal.aborted) { setData(r.data); setPolicy(r.data.policy); }
-    }).catch(() => { if (!controller.signal.aborted) setError('清理策略读取失败。'); });
+    }).catch(e => { if (!controller.signal.aborted) setError(e?.response?.status === 404 ? '当前环境尚未提供到期清理服务，暂不能配置清理策略。数据用途与保留时间仍需在上方单独审阅。' : '暂时无法读取清理策略，请稍后重试。'); });
     return () => { controller.abort(); saveRequest.current?.abort(); };
   }, [id, scopeKey, refresh]);
   async function save() {

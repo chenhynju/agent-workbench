@@ -84,6 +84,38 @@ def test_machine_typed_copy_preserves_v1_source_ids_and_formula(dataset_client):
         parse_machine_values(data)
 
 
+def test_published_purposes_gate_version_source_result_and_artifact(dataset_client, monkeypatch):
+    """API regression for production accepting policy writes but ignoring reads."""
+    client, root = dataset_client
+    principal = Principal('org-a', 'writer')
+    identifier, _, _, row, _, _, dictionary = prepare(root, principal)
+    from app.api import app
+    from app.security import auth
+    monkeypatch.setenv('AGENT_AUTH_MODE', 'token')
+    monkeypatch.setenv('AGENT_TOKEN', 'purpose-api-test-token-long-enough')
+    app.dependency_overrides[auth] = lambda: principal
+    try:
+        dictionary.allowed_purposes = ['view']
+        with connection(principal) as db:
+            publish_dictionary(db, identifier, principal, dictionary, 0)
+            artifact = db.execute('SELECT id FROM wb_outputs WHERE run_id=?', (row['run_id'],)).fetchone()['id']
+        assert client.get(f'/api/workbench/datasets/{identifier}').json()['verification'] == 'verified'
+        assert client.get(f'/api/workbench/artifacts/{artifact}').status_code == 403
+        dictionary.allowed_purposes = ['export_raw']
+        with connection(principal) as db:
+            publish_dictionary(db, identifier, principal, dictionary, 1)
+        blocked = client.get(f'/api/workbench/datasets/{identifier}').json()
+        assert blocked['verification'] == 'blocked' and blocked['schema'] is None and blocked['profile'] is None
+        assert blocked['eligibility']['reasons'] == ['usage_not_authorized']
+        assert client.get(f"/api/workbench/tasks/{row['run_id']}").status_code == 403
+        dictionary.allowed_purposes = ['view', 'export_raw']
+        with connection(principal) as db:
+            publish_dictionary(db, identifier, principal, dictionary, 2)
+        assert client.get(f'/api/workbench/artifacts/{artifact}').status_code == 200
+    finally:
+        app.dependency_overrides.pop(auth, None)
+
+
 def test_plan_persistence_idempotency_revision_and_governance_invalidation(dataset_client):
     _, root = dataset_client
     principal = Principal("org-a", "writer")

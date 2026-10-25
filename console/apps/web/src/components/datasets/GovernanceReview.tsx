@@ -9,10 +9,10 @@ type Column = GovernanceColumn;
 type Dictionary = { schema_version: number; columns: Column[]; allowed_purposes: string[]; expires_at: number };
 type Governance = { revision: number; governance_hash: string | null; status: string; dictionary: Dictionary | null };
 const PURPOSES = [['view', '查看'], ['train', '训练'], ['llm_profile', '向团队模型发送字段统计'],
-  ['export_raw', '导出原件'], ['export_model', '导出模型'], ['predict', '批量预测']];
+  ['export_raw', '导出数据与报表'], ['export_model', '导出模型'], ['predict', '批量预测']];
 
-export default function GovernanceReview({ id, columns, canManage, scopeKey }: {
-  id: string; columns: { name: string; logical_dtype: string }[]; canManage: boolean; scopeKey: string;
+export default function GovernanceReview({ id, columns, canManage, scopeKey, onSaved }: {
+  id: string; columns: { name: string; logical_dtype: string }[]; canManage: boolean; scopeKey: string; onSaved?: () => void;
 }) {
   const [revision, setRevision] = useState(0);
   const [hash, setHash] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export default function GovernanceReview({ id, columns, canManage, scopeKey }: {
     try {
       await api.post(`/datasets/${id}/governance`, { expected_revision: revision,
         dictionary: { schema_version: 1, columns: fields, allowed_purposes: purposes, expires_at: expires } }, { signal: controller.signal });
-      if (!controller.signal.aborted) setRefresh(v => v + 1);
+      if (!controller.signal.aborted) { setRefresh(v => v + 1); onSaved?.(); }
     } catch (e) {
       if (!controller.signal.aborted) {
         const code = (e as { response?: { status: number } }).response?.status;
@@ -63,9 +63,10 @@ export default function GovernanceReview({ id, columns, canManage, scopeKey }: {
   return <Card className="space-y-4 overflow-x-auto p-5">
     <h2 className="font-semibold">字段字典与用途授权</h2>
     <p className="text-sm">{status} · 修订 {revision}</p>
-    {hash && <p className="break-all text-xs text-slate-500">治理 hash：{hash}</p>}
+    <p className="text-sm leading-6 text-slate-500">先定义字段含义，再选择允许的使用方式。保存后发布新修订，已有实验需要重新确认。</p>
+    {hash && <details className="text-xs text-slate-500"><summary className="cursor-pointer">查看治理校验编号</summary><p className="mt-2 break-all">{hash}</p></details>}
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    {ready && <><table className="w-full min-w-[850px] text-left text-sm"><thead><tr>
+    {ready && <><table className="w-full min-w-[650px] text-left text-sm"><thead><tr>
       <th>字段 / 类型</th><th>业务定义 / 标签定义</th><th>角色 / 单位</th><th>隐私 / 预测时点</th>
     </tr></thead><tbody>{fields.map((field, i) => <tr key={field.name} className="border-t align-top">
       <td className="py-3">{field.name}<p className="text-xs text-slate-500">{field.logical_dtype}</p></td>

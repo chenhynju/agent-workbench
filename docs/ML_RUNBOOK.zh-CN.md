@@ -1,5 +1,7 @@
 # ML开发与运维记录
 
+2026-10-26：新白名单要求`source_hashes`与控制面contracts/train/explore/registry/entrypoint精确匹配，失败码`algorithm_registry_requires_requalified_cpu_image`。应重建并重新验证隔离镜像；禁止删校验、伪造资格或借Office Worker fit。生产训练仍禁用。新增资源上限/命令和未验证项见[扩展验证记录](ML_ALGORITHM_EXTENSION_20261026.zh-CN.md)。
+
 执行协议增量：`validate_execution_packet`在不导入Torch的控制层按train/resume/test/predict校验精确字段及checkpoint封套，拒绝混入holdout和孤立checksum；它不承担认证或checkpoint可信归属。回归命令为`.venv/Scripts/python.exe -m pytest -q tests/test_torch_contracts.py tests/test_ml_runtime_inventory.py`。公开调度接入仍须验证父任务、组织、fencing与原子持久化，当前生产训练禁用。
 
 M3运维边界：CPU依赖使用独立hash锁与计算镜像，Office不安装torch；本机镜像构建超时不标资格通过，当前真实训练证据来自受限离线CI容器。代码、镜像与恢复范围见[M3首批实施状态](ML_M3_IMPLEMENTATION_STATUS.zh-CN.md)。

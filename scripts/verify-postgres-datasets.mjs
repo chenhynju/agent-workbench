@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const root = resolve(import.meta.dirname, '..');
 const requireApi = createRequire(join(root, 'console/apps/api/package.json'));
@@ -43,6 +43,21 @@ try {
   const worker = `postgresql://agent_worker:${roleWorker}@127.0.0.1:${port}/dataset_validation_test`;
   const python = join(root, '.venv/Scripts/python.exe');
   await run(python, ['-m', 'app.migrate'], { AGENT_DATABASE_ADMIN_URL: base, AGENT_API_DB_PASSWORD: roleApi, AGENT_WORKER_DB_PASSWORD: roleWorker });
+  if (process.argv.includes('--verify-retention-upgrade')) {
+    // This cluster and database were created above with fresh random credentials.
+    // Recreate only its empty retention tables to exercise the standalone upgrade.
+    const upgrade = pg.getPgClient('dataset_validation_test');
+    await upgrade.connect();
+    try {
+      const actual = await upgrade.query('SELECT current_database() AS name');
+      if (actual.rows[0].name !== 'dataset_validation_test') throw Error('Refusing non-fixture database');
+      await upgrade.query('DROP TABLE agent_data.wb_retention_files, agent_data.wb_asset_disposals, agent_data.wb_retention_policies, agent_data.wb_retention_schema_meta');
+      await upgrade.query(readFileSync(join(root, 'deploy/retention-v1-additive.sql'), 'utf8'));
+      const forced = await upgrade.query("SELECT count(*)::int AS count FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='agent_data' AND c.relname IN ('wb_retention_files','wb_asset_disposals','wb_retention_policies') AND c.relrowsecurity AND c.relforcerowsecurity");
+      if (forced.rows[0].count !== 3) throw Error('Retention upgrade FORCE RLS qualification failed');
+      console.log('Standalone retention-only migration passed on disposable fixture; all three tenant tables FORCE RLS.');
+    } finally { await upgrade.end(); }
+  }
   const tests = process.argv.includes('--ml-only') ? ['tests/test_governance_postgres.py']
     : process.argv.includes('--lifecycle-only') ? ['tests/test_retention_lifecycle.py', '-k', 'test_postgres_lifecycle']
     : process.argv.includes('--retention-only') ? ['tests/test_retention_scheduler.py', '-k', 'test_postgres_scheduler']

@@ -101,6 +101,12 @@ export class AgentsService {
       }
       const result = await response.json();
       if (!response.ok) {
+        // A verified one-use file ticket can reach the execution service once.
+        // Preserve the replay denial as a definitive client conflict, not a 502
+        // that encourages retry. Other internal authentication failures remain 502.
+        if (contextOverride && response.status === 401 && result?.detail === 'Replayed internal request') {
+          throw new HttpException('文件授权已使用，请重新申请后再试', 409);
+        }
         const messages: Record<number, string> = { 401: 'Agent 内部认证失败', 403: '权限不足，或不能审批自己的任务',
           404: '任务不存在或无权查看', 409: '任务状态或报告版本已改变，请刷新', 410: '数据版本已退役，不能继续使用', 422: '输入数据不符合要求', 429: '任务队列已满' };
         throw new HttpException(messages[response.status] ?? 'Agent 执行服务暂不可用',

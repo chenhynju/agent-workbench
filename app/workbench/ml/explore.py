@@ -54,6 +54,7 @@ def explore(values, algorithm, *, seed=42, components=2, return_model=False, den
             result = {"algorithm": algorithm, "scores": model.score_samples(x).tolist(),
                     "flags": model.predict(x).tolist(), "meaning": "screening_requires_business_review"}
         elif algorithm in {'gmm', 'agglomerative', 'dbscan', 'spectral'}:
+            diagnostics = []
             if algorithm == 'gmm':
                 model = GaussianMixture(n_components=components, covariance_type='diag', n_init=1,
                                         max_iter=100, reg_covar=1e-6, random_state=seed).fit(x)
@@ -68,9 +69,16 @@ def explore(values, algorithm, *, seed=42, components=2, return_model=False, den
                                min_samples=min_samples if min_samples is not None else 5, n_jobs=1).fit(x)
                 labels = model.labels_
             else:
-                model = SpectralClustering(n_clusters=components, affinity='nearest_neighbors',
-                                           n_neighbors=min(10, len(x)-1), assign_labels='kmeans',
-                                           n_init=5, random_state=seed, n_jobs=1).fit(x)
+                with warnings.catch_warnings(record=True) as notices:
+                    warnings.simplefilter('always', UserWarning)
+                    model = SpectralClustering(n_clusters=components, affinity='nearest_neighbors',
+                                               n_neighbors=min(10, len(x)-1), assign_labels='kmeans',
+                                               n_init=5, random_state=seed, n_jobs=1).fit(x)
+                for notice in notices:
+                    if 'Graph is not fully connected' in str(notice.message):
+                        diagnostics.append('neighbor_graph_disconnected_review_required')
+                    else:
+                        warnings.warn(notice.message, notice.category)
                 labels = model.labels_
             included = labels != -1
             groups = len(set(labels[included]))
@@ -78,7 +86,7 @@ def explore(values, algorithm, *, seed=42, components=2, return_model=False, den
             result = {'algorithm': algorithm, 'labels': labels.tolist(), 'cluster_count': groups,
                       'noise_count': int((~included).sum()), 'silhouette': score,
                       'meaning': 'internal_structure_excluding_noise_not_accuracy',
-                      'new_sample_prediction': algorithm == 'gmm'}
+                      'new_sample_prediction': algorithm == 'gmm', 'diagnostics': diagnostics}
             if algorithm == 'gmm':
                 result.update(aic=float(model.aic(x)), bic=float(model.bic(x)), converged=True,
                               probabilities=model.predict_proba(x).tolist())

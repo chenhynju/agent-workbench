@@ -1,5 +1,7 @@
 # ML实际实施记录
 
+2026-10-26：新增有界回归/分类/聚类/降维内核、精确源码运行池校验和按任务算法选择器。实现、真实CI与未上线范围见[算法扩展记录](ML_ALGORITHM_EXTENSION_20261026.zh-CN.md)；[完整算法目录与DL路线](ML_DL_ALGORITHM_CATALOG.zh-CN.md)。不将旧状态或菜单作为生产可用证明。
+
 2026-10-15后续已启动M3独立CPU MLP核心；当前实现、真实隔离训练CI及M0–M2仍待关闭事项见[M3首批实施状态](ML_M3_IMPLEMENTATION_STATUS.zh-CN.md)。本地Torch池、公开入口和生产部署未标通过。
 
 ## 2026-10-15 收尾更新

@@ -1,5 +1,7 @@
 # ML功能实际操作说明
 
+2026-10-26算法扩展：在“机器学习实验”选受治理数据版本→确认业务目标/预测时点→选回归/分类/探索→审阅候选与JSON方案→修订/确认hash→在合格独立CPU池执行。监督候选1–3个，另有Dummy；未完成新镜像认证的扩展算法会禁选。生产训练未开放；API接受方案不代表可执行。算法含义及数据限制见[算法目录](ML_DL_ALGORITHM_CATALOG.zh-CN.md)。
+
 M3使用边界：首批MLP目前通过独立CPU计算验收，还没有公开API/页面或用户checkpoint上传入口。不要将TorchPlan交给旧办公Worker或旧sklearn池执行。当前进展见[M3首批实施状态](ML_M3_IMPLEMENTATION_STATUS.zh-CN.md)。
 
 ## 2026-10-15 操作补充
