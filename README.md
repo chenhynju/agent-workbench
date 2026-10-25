@@ -2,6 +2,8 @@
 
 自然语言办公与数据分析工作台：制作/修改 Word、Excel、PPT，整理文本 PDF 与会议纪要，生成 VBA 源码，并用 pandas、NumPy、seaborn、Matplotlib 交付真实分析结果。保留原证据调研和独立审批流程。技术栈：Next.js/React、NestJS/Prisma、FastAPI/LangGraph、PostgreSQL 与 Redis。
 
+当前代码状态、主要功能复测与未完成项见[2026-10-26项目状态报告](docs/PROJECT_STATUS_20261026.zh-CN.md)。以下日期记录是历史交付证据，不能代替最新生产业务验收。
+
 生产入口：[交付工作台](https://agent.purelamp.uk/workbench)、[办公](https://agent.purelamp.uk/office)、[分析](https://agent.purelamp.uk/analytics)、[日历](https://agent.purelamp.uk/calendar)。默认 DeepSeek 已实际调用；其他方案需完整配置和验收。Google 日历需用户 OAuth 授权，VBA 交付源码而非服务器运行宏，扫描 PDF OCR/音频转写当前未实现。
 
 2026-10-13：Office/PDF/纪要/VBA 源码与真实数据分析五条合成任务链通过；5.46MB/7万行签名直传、下载hash和重放拒绝通过。当前为受控试点版本，不宣称全部工业级门槛已完成。
