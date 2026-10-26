@@ -35,9 +35,13 @@ jobs:
             --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777 workbench-ml-coverage
           docker inspect workbench-ml-coverage-test > ml-evidence/container.json
           docker image inspect workbench-ml-coverage > ml-evidence/image.json
-          timeout --kill-after=5 600 docker start --attach workbench-ml-coverage-test > /tmp/ml-tests-raw.log
-          python scripts/parse-ml-coverage-evidence.py /tmp/ml-tests-raw.log ml-evidence
+          compute_status=0
+          timeout --kill-after=5 600 docker start --attach workbench-ml-coverage-test > ml-evidence/raw.log 2>&1 || compute_status=$?
+          parse_status=0
+          python scripts/parse-ml-coverage-evidence.py ml-evidence/raw.log ml-evidence || parse_status=$?
           cat ml-evidence/tests.log
+          test "$compute_status" = 0
+          test "$parse_status" = 0
           test "$(docker inspect workbench-ml-coverage-test --format '{{.State.ExitCode}}')" = 0
           test "$(docker inspect workbench-ml-coverage-test --format '{{.State.OOMKilled}}')" = false
       - uses: actions/upload-artifact@v4
