@@ -13,14 +13,38 @@ jobs:
       - run: pytest -q
   ml-core:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Build independent ML acceptance image
+        run: |
+          mkdir -p /tmp/ml-context/app/workbench /tmp/ml-context/tests
+          cp -r app/workbench/ml /tmp/ml-context/app/workbench/
+          cp tests/test_ml_core.py tests/test_ml_algorithms.py tests/test_ml_entrypoint.py tests/test_ml_full_coverage.py /tmp/ml-context/tests/
+          cp requirements-ml.lock requirements-ml-test.lock /tmp/ml-context/
+          cp deploy/ml/Dockerfile.coverage-test /tmp/ml-context/Dockerfile
+          docker build -t workbench-ml-coverage /tmp/ml-context
+      - name: Actual full-registry offline CPU fits and predictions
+        run: |
+          mkdir -p ml-evidence
+          trap 'docker rm -f workbench-ml-coverage-test >/dev/null 2>&1 || true' EXIT
+          docker create --name workbench-ml-coverage-test --network none --read-only \
+            --cap-drop ALL --security-opt no-new-privileges --cpus 1 \
+            --memory 1g --memory-swap 1g --pids-limit 64 --ipc none \
+            --env ML_EMIT_COVERAGE=1 \
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777 workbench-ml-coverage
+          docker inspect workbench-ml-coverage-test > ml-evidence/container.json
+          docker image inspect workbench-ml-coverage > ml-evidence/image.json
+          timeout --kill-after=5 600 docker start --attach workbench-ml-coverage-test > /tmp/ml-tests-raw.log
+          python scripts/parse-ml-coverage-evidence.py /tmp/ml-tests-raw.log ml-evidence
+          cat ml-evidence/tests.log
+          test "$(docker inspect workbench-ml-coverage-test --format '{{.State.ExitCode}}')" = 0
+          test "$(docker inspect workbench-ml-coverage-test --format '{{.State.OOMKilled}}')" = false
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          python-version: '3.12'
-      # Keep sklearn fits in a separate CI environment, out of the Office job.
-      - run: pip install -r requirements-ml-test.lock
-      - run: pytest -q tests/test_ml_core.py tests/test_ml_algorithms.py tests/test_ml_entrypoint.py
+          name: ml-full-coverage-evidence
+          path: ml-evidence/
   torch-core:
     runs-on: ubuntu-latest
     timeout-minutes: 20
