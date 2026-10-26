@@ -78,3 +78,38 @@ def test_preprocessing_fit_is_training_only_and_packets_reject_holdout():
         train(plan, training, validation, {**split, 'parts': {**split['parts'], 'test': split['parts']['train']}})
     with pytest.raises(ValueError, match='cancelled'):
         train(plan, training, validation, split, heartbeat=lambda: False)
+
+
+@pytest.mark.parametrize('task', ['regression', 'binary_classification', 'multiclass_classification'])
+def test_mlp_learns_predeclared_simple_relationship_and_predicts_new_batch(task):
+    original, rows = fixture(task)
+    payload = original.model_dump(mode='json')
+    payload['training'].update(epochs=30, patience=12)
+    payload['model'].update(dropout=0.0)
+    plan = TorchPlan.model_validate_json(json.dumps(payload))
+    for row in rows:
+        x = float(row['x'])
+        row['y'] = str(2 * x + 5) if task == 'regression' else (
+            ('yes' if x > 5 else 'no') if task == 'binary_classification'
+            else ('low' if x < 3.3 else 'high' if x > 6.7 else 'medium'))
+    split, (training, validation, heldout) = bundles(plan, rows)
+    trained = train(plan, training, validation, split)
+    tested = infer(plan, heldout, trained['checkpoint'], trained['checkpoint_sha256'], evaluate=True)
+    scores = tested['test']
+    assert scores['sample_count'] == len(split['parts']['test'])
+    if task == 'regression':
+        assert scores['mae'] < 1.0
+    else:
+        assert scores['f1_macro'] > .85
+    new_rows = [{'__wb_row_id': 'learnable:new:1', 'x': '1.0', 'category': 'unseen'},
+                {'__wb_row_id': 'learnable:new:2', 'x': '9.0', 'category': 'unseen'}]
+    predicted = infer(plan, new_rows, trained['checkpoint'], trained['checkpoint_sha256'])
+    assert [row['row_id'] for row in predicted['predictions']] == [row['__wb_row_id'] for row in new_rows]
+    if os.getenv('TORCH_EMIT_EVIDENCE') == '1':
+        evidence = {'synthetic': True, 'task': task, 'plan': plan.model_dump(mode='json'),
+                    'test': scores, 'new_batch': predicted, 'best_epoch': trained['best_epoch'],
+                    'validation': trained['validation'], 'baseline': trained['baseline'],
+                    'model_hash': trained['model_hash'], 'split': split,
+                    'scope': 'predeclared learnable synthetic sanity check, not business effectiveness'}
+        content = gzip.compress(json.dumps(evidence, ensure_ascii=False).encode())
+        print('TORCH_QUALITY_V1:' + base64.b64encode(content).decode())
