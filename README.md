@@ -28,6 +28,7 @@
 - [ML/DL 35项开发清单](docs/ML_DL_DEVELOPMENT_CHECKLIST.zh-CN.md)
 - [ML/DL算法目录、任务限制与通用深度学习路线](docs/ML_DL_ALGORITHM_CATALOG.zh-CN.md)
 - [2026-10-26算法扩展、真实计算证据与上线门槛](docs/ML_ALGORITHM_EXTENSION_20261026.zh-CN.md)
+- [已集成ML/DL算法全覆盖实测：41项矩阵与MLP效果/恢复](docs/ML_DL_FULL_COVERAGE_TEST_20261026.zh-CN.md)
 - [数据分析/版本体验设计与问题修复交接](docs/DATA_UX_FIX_20261026.zh-CN.md)
 - [M0–M2收尾与M3首批实现、实际测试和剩余门槛](docs/ML_M3_IMPLEMENTATION_STATUS.zh-CN.md)
 - [Google Calendar 配置](docs/GOOGLE_CALENDAR_SETUP.zh-CN.md)

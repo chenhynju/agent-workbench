@@ -1,5 +1,7 @@
 # 2026-10-26 算法扩展实施与验证
 
+后续全覆盖复测已完成：提交`2926bff`，ML独立离线容器98通过（含41/41合法算法×任务组合）、Torch33通过、主回归164通过/24跳过；见[完整逐项报告](ML_DL_FULL_COVERAGE_TEST_20261026.zh-CN.md)。每个监督候选都自然胜出并冻结，补足之前“可能冻结Dummy”的验收不足；生产/浏览器/完整包边界仍保留。
+
 最终代码提交`cb0f2b9`，[CI 40242421802](https://github.com/chenhynju/agent-workbench/actions/runs/40242421802)三作业全部成功，完整日志已读取并保存至`.test-runs/ml-algorithms-ci-cb0f2b9-20261026.log`：主回归**164 passed / 23 skipped（23.29秒）**，独立ML **57 passed（4.13秒，无warning）**，隔离Torch **30 passed / 1 warning（5.10秒）**。新增资格拒绝测试证明：不匹配镜像在packet写入前失败，任务表与CPU账本均无预占记录。本地Nest数据回归6通过、治理8通过。以下首次CI记录保留为变更历史。
 
 ## 已实现

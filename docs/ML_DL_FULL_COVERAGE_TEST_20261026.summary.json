@@ -1,0 +1,2880 @@
+{
+  "commit": "2926bff",
+  "run_id": 40268226788,
+  "synthetic": true,
+  "summary": {
+    "registry": "controlled-cpu-20261026-v2",
+    "expected": 41,
+    "passed": 41,
+    "missing": [],
+    "scope": "synthetic offline compute; not production, browser, or business effectiveness acceptance"
+  },
+  "cases": [
+    {
+      "case": "binary_classification--forest",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "binary_classification",
+      "algorithm": "forest",
+      "selected": "forest",
+      "fits": 2,
+      "dataset_sha256": "79ee64ac2bc0bc7bdea9b7a64ff207bceb8c017ac6fbec6f62499cc70925e90b",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.35135135135135137,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              55
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.5416666666666666,
+          "sample_count": 120
+        },
+        "forest": {
+          "f1_macro": 1.0,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              55,
+              0
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 1.0,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "f1_macro": 1.0,
+        "classes": [
+          "no",
+          "yes"
+        ],
+        "confusion_matrix": [
+          [
+            55,
+            0
+          ],
+          [
+            0,
+            66
+          ]
+        ],
+        "average_precision": 1.0,
+        "sample_count": 121
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "no"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "yes"
+        }
+      ],
+      "model_hash": "45fae2cfffc4cfcec270d6e98878bc3d317b909665877dfd62dcba552d23d329",
+      "freeze_hash": "fe55ce692207ea6e09ee73572d320a2011bf164e93f932e3b348af03456a5480"
+    },
+    {
+      "case": "binary_classification--gaussian_nb",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "binary_classification",
+      "algorithm": "gaussian_nb",
+      "selected": "gaussian_nb",
+      "fits": 2,
+      "dataset_sha256": "79ee64ac2bc0bc7bdea9b7a64ff207bceb8c017ac6fbec6f62499cc70925e90b",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.35135135135135137,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              55
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.5416666666666666,
+          "sample_count": 120
+        },
+        "gaussian_nb": {
+          "f1_macro": 0.9831649831649831,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              53,
+              2
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.9993040713591804,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "f1_macro": 0.9833333333333334,
+        "classes": [
+          "no",
+          "yes"
+        ],
+        "confusion_matrix": [
+          [
+            54,
+            1
+          ],
+          [
+            1,
+            65
+          ]
+        ],
+        "average_precision": 0.9997738579828133,
+        "sample_count": 121
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "no"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "yes"
+        }
+      ],
+      "model_hash": "25761447189c2597660dd1199d2dddb99b1c081e9181a840d789170687c5562e",
+      "freeze_hash": "09ea46e3ffb56d3b58648931a14cfdec8bd0496d2577164d8fdb284f8e48d9d3"
+    },
+    {
+      "case": "binary_classification--gradient_boosting",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "binary_classification",
+      "algorithm": "gradient_boosting",
+      "selected": "gradient_boosting",
+      "fits": 2,
+      "dataset_sha256": "79ee64ac2bc0bc7bdea9b7a64ff207bceb8c017ac6fbec6f62499cc70925e90b",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.35135135135135137,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              55
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.5416666666666666,
+          "sample_count": 120
+        },
+        "gradient_boosting": {
+          "f1_macro": 1.0,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              55,
+              0
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 1.0,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "f1_macro": 1.0,
+        "classes": [
+          "no",
+          "yes"
+        ],
+        "confusion_matrix": [
+          [
+            55,
+            0
+          ],
+          [
+            0,
+            66
+          ]
+        ],
+        "average_precision": 1.0,
+        "sample_count": 121
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "no"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "yes"
+        }
+      ],
+      "model_hash": "d604caef15f2d4c64f26975b88276130a6e7bad9f51b8442fd07d976a31e0092",
+      "freeze_hash": "904fdf1661c31f8e9e4b556a2b142265c8ae56b449d24d45de2ff04a47a74357"
+    },
+    {
+      "case": "binary_classification--knn",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "binary_classification",
+      "algorithm": "knn",
+      "selected": "knn",
+      "fits": 2,
+      "dataset_sha256": "79ee64ac2bc0bc7bdea9b7a64ff207bceb8c017ac6fbec6f62499cc70925e90b",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.35135135135135137,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              55
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.5416666666666666,
+          "sample_count": 120
+        },
+        "knn": {
+          "f1_macro": 0.9831649831649831,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              53,
+              2
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.9997668997668998,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "f1_macro": 0.9832780541735766,
+        "classes": [
+          "no",
+          "yes"
+        ],
+        "confusion_matrix": [
+          [
+            53,
+            2
+          ],
+          [
+            0,
+            66
+          ]
+        ],
+        "average_precision": 1.0,
+        "sample_count": 121
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "no"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "yes"
+        }
+      ],
+      "model_hash": "0daf514133cf178b3656923e343b8e7b9a665688b0a7e168212e20ed04abbbb6",
+      "freeze_hash": "776b6e71d5088fd21404a23e1fa7cdab7c910f5be442a1f96b1e72a1e7587372"
+    },
+    {
+      "case": "binary_classification--lda",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "binary_classification",
+      "algorithm": "lda",
+      "selected": "lda",
+      "fits": 2,
+      "dataset_sha256": "79ee64ac2bc0bc7bdea9b7a64ff207bceb8c017ac6fbec6f62499cc70925e90b",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.35135135135135137,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              55
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.5416666666666666,
+          "sample_count": 120
+        },
+        "lda": {
+          "f1_macro": 0.9831649831649831,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              53,
+              2
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.9990745572835125,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "f1_macro": 0.9749603366213699,
+        "classes": [
+          "no",
+          "yes"
+        ],
+        "confusion_matrix": [
+          [
+            53,
+            2
+          ],
+          [
+            1,
+            65
+          ]
+        ],
+        "average_precision": 0.9993412384716733,
+        "sample_count": 121
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "no"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "yes"
+        }
+      ],
+      "model_hash": "e3e797524c4f5efd87d7888a1609941d38bef44d3658c9e99eca176fac2f4ac7",
+      "freeze_hash": "3928442ccbc8d312241c336d05f55e99fc38e91f8f66854bb16e07fbfafa615d"
+    },
+    {
+      "case": "binary_classification--linear",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "binary_classification",
+      "algorithm": "linear",
+      "selected": "linear",
+      "fits": 2,
+      "dataset_sha256": "79ee64ac2bc0bc7bdea9b7a64ff207bceb8c017ac6fbec6f62499cc70925e90b",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.35135135135135137,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              55
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.5416666666666666,
+          "sample_count": 120
+        },
+        "linear": {
+          "f1_macro": 0.9831649831649831,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              53,
+              2
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.9990745572835125,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "f1_macro": 0.9833333333333334,
+        "classes": [
+          "no",
+          "yes"
+        ],
+        "confusion_matrix": [
+          [
+            54,
+            1
+          ],
+          [
+            1,
+            65
+          ]
+        ],
+        "average_precision": 0.9993412384716733,
+        "sample_count": 121
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "no"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "yes"
+        }
+      ],
+      "model_hash": "6a1fb4d663316b5d70068b175eca7cddcf7264c3ac7a0e1cdb2f31ecbda95128",
+      "freeze_hash": "90e9e13408296fff204a8edf07e6ad713655d041f868eb77176ff8b39b200306"
+    },
+    {
+      "case": "binary_classification--qda",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "binary_classification",
+      "algorithm": "qda",
+      "selected": "qda",
+      "fits": 2,
+      "dataset_sha256": "79ee64ac2bc0bc7bdea9b7a64ff207bceb8c017ac6fbec6f62499cc70925e90b",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.35135135135135137,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              55
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.5416666666666666,
+          "sample_count": 120
+        },
+        "qda": {
+          "f1_macro": 0.9831649831649831,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              53,
+              2
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.9990745572835125,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "f1_macro": 0.9665561083471531,
+        "classes": [
+          "no",
+          "yes"
+        ],
+        "confusion_matrix": [
+          [
+            52,
+            3
+          ],
+          [
+            1,
+            65
+          ]
+        ],
+        "average_precision": 0.9993412384716733,
+        "sample_count": 121
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "no"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "yes"
+        }
+      ],
+      "model_hash": "880e75da887033bc913f419608894441479951b8f38c24316d405845613fab64",
+      "freeze_hash": "1f36ff58225a1070f75fb781139322247d52575a53d8eb0123cef8cb6593bb04"
+    },
+    {
+      "case": "binary_classification--svm",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "binary_classification",
+      "algorithm": "svm",
+      "selected": "svm",
+      "fits": 2,
+      "dataset_sha256": "79ee64ac2bc0bc7bdea9b7a64ff207bceb8c017ac6fbec6f62499cc70925e90b",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.35135135135135137,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              55
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.5416666666666666,
+          "sample_count": 120
+        },
+        "svm": {
+          "f1_macro": 0.9747031129224931,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              52,
+              3
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.9986146818867407,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "f1_macro": 0.9832780541735766,
+        "classes": [
+          "no",
+          "yes"
+        ],
+        "confusion_matrix": [
+          [
+            53,
+            2
+          ],
+          [
+            0,
+            66
+          ]
+        ],
+        "average_precision": 0.999554367201426,
+        "sample_count": 121
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "no"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "yes"
+        }
+      ],
+      "model_hash": "34785db1824f4efadcec16698e248593edfd5d3b295341b406f413d9c17420bc",
+      "freeze_hash": "bbee9b5367d3ef9a6bd54945cb27b1f740da17cf307e5cbb5c0f0d4ce04f96f0"
+    },
+    {
+      "case": "binary_classification--tree",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "binary_classification",
+      "algorithm": "tree",
+      "selected": "tree",
+      "fits": 2,
+      "dataset_sha256": "79ee64ac2bc0bc7bdea9b7a64ff207bceb8c017ac6fbec6f62499cc70925e90b",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.35135135135135137,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              55
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 0.5416666666666666,
+          "sample_count": 120
+        },
+        "tree": {
+          "f1_macro": 1.0,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              55,
+              0
+            ],
+            [
+              0,
+              65
+            ]
+          ],
+          "average_precision": 1.0,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "f1_macro": 1.0,
+        "classes": [
+          "no",
+          "yes"
+        ],
+        "confusion_matrix": [
+          [
+            55,
+            0
+          ],
+          [
+            0,
+            66
+          ]
+        ],
+        "average_precision": 1.0,
+        "sample_count": 121
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "no"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "yes"
+        }
+      ],
+      "model_hash": "ede8fac1f77659f71577c9d3a4abbadc2c70f3ecfb67593fbf1d227455bd85c7",
+      "freeze_hash": "d590931346d3f422f1c1fb92d1d0dc91fa79b4d005d3a3d8812b2222f4c121af"
+    },
+    {
+      "case": "exploration--agglomerative",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "exploration",
+      "algorithm": "agglomerative",
+      "row_count": 120,
+      "result": {
+        "algorithm": "agglomerative",
+        "cluster_count": 3,
+        "noise_count": 0,
+        "silhouette": 0.9613155975619375,
+        "meaning": "internal_structure_excluding_noise_not_accuracy",
+        "new_sample_prediction": false,
+        "diagnostics": []
+      },
+      "estimator_new_data_operation": "none",
+      "public_exploration_prediction": false,
+      "frozen_sha256": "79cbe13612b87b2ae95ab2c59c2f591c52b97a6a3de13f3c615e120047be26ea",
+      "sample": {
+        "labels": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "case": "exploration--dbscan",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "exploration",
+      "algorithm": "dbscan",
+      "row_count": 120,
+      "result": {
+        "algorithm": "dbscan",
+        "cluster_count": 3,
+        "noise_count": 0,
+        "silhouette": 0.9613155975619375,
+        "meaning": "internal_structure_excluding_noise_not_accuracy",
+        "new_sample_prediction": false,
+        "diagnostics": []
+      },
+      "estimator_new_data_operation": "none",
+      "public_exploration_prediction": false,
+      "frozen_sha256": "7013e93bc183a7bbd0f3d25751bca1cb333f863d2b7515f254f82cb7a5535c46",
+      "sample": {
+        "labels": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "case": "exploration--fast_ica",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "exploration",
+      "algorithm": "fast_ica",
+      "row_count": 120,
+      "result": {
+        "algorithm": "fast_ica",
+        "meaning": "embedding_not_supervised_accuracy"
+      },
+      "estimator_new_data_operation": "transform",
+      "public_exploration_prediction": false,
+      "frozen_sha256": "24f3f1b88ffc75329d9cb18f4317982aaac494f8917ca5916f65b4ce16593d80",
+      "sample": {
+        "projection": [
+          [
+            0.8779634350580191,
+            -1.0559042796960443
+          ],
+          [
+            0.46317976415043033,
+            -0.079954476592442
+          ],
+          [
+            -0.31120651106874386,
+            0.0502949839425253
+          ],
+          [
+            -0.4375454693611679,
+            0.5788847291522968
+          ],
+          [
+            0.08864715099964875,
+            0.6282881729008138
+          ]
+        ]
+      }
+    },
+    {
+      "case": "exploration--gmm",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "exploration",
+      "algorithm": "gmm",
+      "row_count": 120,
+      "result": {
+        "algorithm": "gmm",
+        "cluster_count": 3,
+        "noise_count": 0,
+        "silhouette": 0.9613155975619375,
+        "meaning": "internal_structure_excluding_noise_not_accuracy",
+        "new_sample_prediction": true,
+        "diagnostics": [],
+        "aic": -1087.9679382522909,
+        "bic": -1032.21810339665,
+        "converged": true
+      },
+      "estimator_new_data_operation": "predict",
+      "public_exploration_prediction": false,
+      "frozen_sha256": "926e1faec224dc9cc4fee94ab475d2bf5d75d022af493bd2711d17f7d6e15fc9",
+      "sample": {
+        "labels": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "case": "exploration--isolation_forest",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "exploration",
+      "algorithm": "isolation_forest",
+      "row_count": 120,
+      "result": {
+        "algorithm": "isolation_forest",
+        "meaning": "screening_requires_business_review"
+      },
+      "estimator_new_data_operation": "predict",
+      "public_exploration_prediction": false,
+      "frozen_sha256": "610d9f60ace9ce914336515bed085b0668644b4a51f66b5d99ee2e215e0b4898",
+      "sample": {
+        "scores": [
+          -0.5555360184048924,
+          -0.5452295516606087,
+          -0.5023277332504459,
+          -0.597323179550742,
+          -0.5155429422203226
+        ],
+        "flags": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    },
+    {
+      "case": "exploration--kernel_pca",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "exploration",
+      "algorithm": "kernel_pca",
+      "row_count": 120,
+      "result": {
+        "algorithm": "kernel_pca",
+        "meaning": "embedding_not_supervised_accuracy"
+      },
+      "estimator_new_data_operation": "transform",
+      "public_exploration_prediction": false,
+      "frozen_sha256": "00ed9f0c3288fde0929efba0a65e9222d3dbf17c67e9c7c8667267481a7b934e",
+      "sample": {
+        "projection": [
+          [
+            -0.7018866322576927,
+            -0.344670282391767
+          ],
+          [
+            -0.7018270443619294,
+            -0.3559958615453396
+          ],
+          [
+            -0.7023163604239319,
+            -0.3445647396494935
+          ],
+          [
+            -0.7013431178481534,
+            -0.3295527680731754
+          ],
+          [
+            -0.7024748526713808,
+            -0.3423771947076467
+          ]
+        ]
+      }
+    },
+    {
+      "case": "exploration--kmeans",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "exploration",
+      "algorithm": "kmeans",
+      "row_count": 120,
+      "result": {
+        "algorithm": "kmeans",
+        "inertia": 0.44409156594582044,
+        "silhouette": 0.9613155975619375,
+        "meaning": "internal_cluster_structure_not_accuracy"
+      },
+      "estimator_new_data_operation": "predict",
+      "public_exploration_prediction": false,
+      "frozen_sha256": "b90d6d14740129bb049a063459d36e7bc224c31eeaadad14a0f1c187bc4e8440",
+      "sample": {
+        "labels": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "case": "exploration--pca",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "exploration",
+      "algorithm": "pca",
+      "row_count": 120,
+      "result": {
+        "algorithm": "pca",
+        "explained_variance_ratio": [
+          0.9991954658539922,
+          0.00044161714004712315
+        ]
+      },
+      "estimator_new_data_operation": "transform",
+      "public_exploration_prediction": false,
+      "frozen_sha256": "265be3d921c508ec0acf4fd6e1e4df46338faef28fb721b765e94adb3c0c6b40",
+      "sample": {
+        "projection": [
+          [
+            -2.110324404544493,
+            0.0027379548649938052
+          ],
+          [
+            -2.14796642337619,
+            -0.05633950357255431
+          ],
+          [
+            -2.1095022064130973,
+            0.039134734768981286
+          ],
+          [
+            -2.0635985822676433,
+            0.03621766700940859
+          ],
+          [
+            -2.1021552470131053,
+            -0.027913060338068795
+          ]
+        ]
+      }
+    },
+    {
+      "case": "exploration--spectral",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "exploration",
+      "algorithm": "spectral",
+      "row_count": 120,
+      "result": {
+        "algorithm": "spectral",
+        "cluster_count": 3,
+        "noise_count": 0,
+        "silhouette": 0.9613155975619375,
+        "meaning": "internal_structure_excluding_noise_not_accuracy",
+        "new_sample_prediction": false,
+        "diagnostics": [
+          "neighbor_graph_disconnected_review_required"
+        ]
+      },
+      "estimator_new_data_operation": "none",
+      "public_exploration_prediction": false,
+      "frozen_sha256": "0d50677b197989afd94c2f45f29ed913db81f44a1a604f9d4a15d3a15a46baf3",
+      "sample": {
+        "labels": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "case": "exploration--truncated_svd",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "exploration",
+      "algorithm": "truncated_svd",
+      "row_count": 120,
+      "result": {
+        "algorithm": "truncated_svd",
+        "meaning": "embedding_not_supervised_accuracy",
+        "explained_variance_ratio": [
+          0.999195465853992,
+          0.00044161714004712304
+        ]
+      },
+      "estimator_new_data_operation": "transform",
+      "public_exploration_prediction": false,
+      "frozen_sha256": "42343ba1e4ffae9e3646aeeeebbbc98034d61763f94ec94148963f82d18adb4c",
+      "sample": {
+        "projection": [
+          [
+            -2.1103244045444924,
+            0.00273795486499399
+          ],
+          [
+            -2.14796642337619,
+            -0.05633950357255348
+          ],
+          [
+            -2.109502206413097,
+            0.03913473476898193
+          ],
+          [
+            -2.0635985822676433,
+            0.036217667009408955
+          ],
+          [
+            -2.102155247013105,
+            -0.027913060338068084
+          ]
+        ]
+      }
+    },
+    {
+      "case": "multiclass_classification--forest",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "multiclass_classification",
+      "algorithm": "forest",
+      "selected": "forest",
+      "fits": 2,
+      "dataset_sha256": "00d92338bad75a83ae8530711b7048237f7ea718a3f5d70e42850d46e499c2fc",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.17695473251028807,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              37,
+              0,
+              0
+            ],
+            [
+              39,
+              0,
+              0
+            ]
+          ],
+          "sample_count": 119
+        },
+        "forest": {
+          "f1_macro": 1.0,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              0,
+              37,
+              0
+            ],
+            [
+              0,
+              0,
+              39
+            ]
+          ],
+          "sample_count": 119
+        }
+      },
+      "test": {
+        "f1_macro": 0.991440329218107,
+        "classes": [
+          "high",
+          "low",
+          "middle"
+        ],
+        "confusion_matrix": [
+          [
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            37,
+            1
+          ],
+          [
+            0,
+            0,
+            40
+          ]
+        ],
+        "sample_count": 122
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "low"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "high"
+        }
+      ],
+      "model_hash": "ac46ab20da0b148dfe3c62c8b859d4b48dabef28b435663e92dbd69ef81a90ee",
+      "freeze_hash": "ed65751026d276ff17872d5c6f8b73fa0a2f22617d018663a6fc4fb13189da63"
+    },
+    {
+      "case": "multiclass_classification--gaussian_nb",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "multiclass_classification",
+      "algorithm": "gaussian_nb",
+      "selected": "gaussian_nb",
+      "fits": 2,
+      "dataset_sha256": "00d92338bad75a83ae8530711b7048237f7ea718a3f5d70e42850d46e499c2fc",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.17695473251028807,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              37,
+              0,
+              0
+            ],
+            [
+              39,
+              0,
+              0
+            ]
+          ],
+          "sample_count": 119
+        },
+        "gaussian_nb": {
+          "f1_macro": 0.9648879648879648,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              0,
+              37,
+              0
+            ],
+            [
+              0,
+              4,
+              35
+            ]
+          ],
+          "sample_count": 119
+        }
+      },
+      "test": {
+        "f1_macro": 0.982905982905983,
+        "classes": [
+          "high",
+          "low",
+          "middle"
+        ],
+        "confusion_matrix": [
+          [
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            38,
+            0
+          ],
+          [
+            0,
+            2,
+            38
+          ]
+        ],
+        "sample_count": 122
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "low"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "high"
+        }
+      ],
+      "model_hash": "519966551bf8b489adb46fd242d08e177fba85d43ee3e9a2fcde29c2a0527f46",
+      "freeze_hash": "b421a772c514413545fe78ebc52a69704c04ef74e51a5e521ce6e89791119480"
+    },
+    {
+      "case": "multiclass_classification--gradient_boosting",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "multiclass_classification",
+      "algorithm": "gradient_boosting",
+      "selected": "gradient_boosting",
+      "fits": 2,
+      "dataset_sha256": "00d92338bad75a83ae8530711b7048237f7ea718a3f5d70e42850d46e499c2fc",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.17695473251028807,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              37,
+              0,
+              0
+            ],
+            [
+              39,
+              0,
+              0
+            ]
+          ],
+          "sample_count": 119
+        },
+        "gradient_boosting": {
+          "f1_macro": 1.0,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              0,
+              37,
+              0
+            ],
+            [
+              0,
+              0,
+              39
+            ]
+          ],
+          "sample_count": 119
+        }
+      },
+      "test": {
+        "f1_macro": 1.0,
+        "classes": [
+          "high",
+          "low",
+          "middle"
+        ],
+        "confusion_matrix": [
+          [
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            38,
+            0
+          ],
+          [
+            0,
+            0,
+            40
+          ]
+        ],
+        "sample_count": 122
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "low"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "high"
+        }
+      ],
+      "model_hash": "dd9f830239677af733e661b805985d798595ba2d3eea7ac9d19f9f45272befee",
+      "freeze_hash": "9c56bc655f26e0290806fd8324d2b7c6a7a164063539ac33c415fd47649e72e6"
+    },
+    {
+      "case": "multiclass_classification--knn",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "multiclass_classification",
+      "algorithm": "knn",
+      "selected": "knn",
+      "fits": 2,
+      "dataset_sha256": "00d92338bad75a83ae8530711b7048237f7ea718a3f5d70e42850d46e499c2fc",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.17695473251028807,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              37,
+              0,
+              0
+            ],
+            [
+              39,
+              0,
+              0
+            ]
+          ],
+          "sample_count": 119
+        },
+        "knn": {
+          "f1_macro": 0.9661450359124778,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              42,
+              0,
+              1
+            ],
+            [
+              0,
+              36,
+              1
+            ],
+            [
+              1,
+              1,
+              37
+            ]
+          ],
+          "sample_count": 119
+        }
+      },
+      "test": {
+        "f1_macro": 0.9755733786741537,
+        "classes": [
+          "high",
+          "low",
+          "middle"
+        ],
+        "confusion_matrix": [
+          [
+            42,
+            0,
+            2
+          ],
+          [
+            0,
+            38,
+            0
+          ],
+          [
+            0,
+            1,
+            39
+          ]
+        ],
+        "sample_count": 122
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "low"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "high"
+        }
+      ],
+      "model_hash": "37967fd03d134b9a6c6dca0cb9f8fcdb0dcaa8b5b635f56596b31fa9fd3e9ae2",
+      "freeze_hash": "243c09f680a4b578e19a6006beac3dbe71f3c061efd08e6261d4cf8e648a2e04"
+    },
+    {
+      "case": "multiclass_classification--lda",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "multiclass_classification",
+      "algorithm": "lda",
+      "selected": "lda",
+      "fits": 2,
+      "dataset_sha256": "00d92338bad75a83ae8530711b7048237f7ea718a3f5d70e42850d46e499c2fc",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.17695473251028807,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              37,
+              0,
+              0
+            ],
+            [
+              39,
+              0,
+              0
+            ]
+          ],
+          "sample_count": 119
+        },
+        "lda": {
+          "f1_macro": 0.9648879648879648,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              0,
+              37,
+              0
+            ],
+            [
+              0,
+              4,
+              35
+            ]
+          ],
+          "sample_count": 119
+        }
+      },
+      "test": {
+        "f1_macro": 0.982905982905983,
+        "classes": [
+          "high",
+          "low",
+          "middle"
+        ],
+        "confusion_matrix": [
+          [
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            38,
+            0
+          ],
+          [
+            0,
+            2,
+            38
+          ]
+        ],
+        "sample_count": 122
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "low"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "high"
+        }
+      ],
+      "model_hash": "0dd06b316b2176b33659c2c9db161472ccca1dbd95997b8e0a7c2865aead388f",
+      "freeze_hash": "2ba6272f7a2eb486f88f484c3178e83e041b34975602b35cb405d653ba2b9737"
+    },
+    {
+      "case": "multiclass_classification--linear",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "multiclass_classification",
+      "algorithm": "linear",
+      "selected": "linear",
+      "fits": 2,
+      "dataset_sha256": "00d92338bad75a83ae8530711b7048237f7ea718a3f5d70e42850d46e499c2fc",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.17695473251028807,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              37,
+              0,
+              0
+            ],
+            [
+              39,
+              0,
+              0
+            ]
+          ],
+          "sample_count": 119
+        },
+        "linear": {
+          "f1_macro": 0.9824561403508772,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              0,
+              37,
+              0
+            ],
+            [
+              0,
+              2,
+              37
+            ]
+          ],
+          "sample_count": 119
+        }
+      },
+      "test": {
+        "f1_macro": 0.9914515863882952,
+        "classes": [
+          "high",
+          "low",
+          "middle"
+        ],
+        "confusion_matrix": [
+          [
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            38,
+            0
+          ],
+          [
+            0,
+            1,
+            39
+          ]
+        ],
+        "sample_count": 122
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "low"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "high"
+        }
+      ],
+      "model_hash": "c07a4674a8091219f9d70cf75a75f9ba1872b695b520201e2ebe8358cebe2492",
+      "freeze_hash": "a9331c1c5476e15002e8afe4a4748cbde46a11ffbb76db6d2c180b0db55afb7e"
+    },
+    {
+      "case": "multiclass_classification--qda",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "multiclass_classification",
+      "algorithm": "qda",
+      "selected": "qda",
+      "fits": 2,
+      "dataset_sha256": "00d92338bad75a83ae8530711b7048237f7ea718a3f5d70e42850d46e499c2fc",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.17695473251028807,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              37,
+              0,
+              0
+            ],
+            [
+              39,
+              0,
+              0
+            ]
+          ],
+          "sample_count": 119
+        },
+        "qda": {
+          "f1_macro": 0.9562435150531513,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              0,
+              37,
+              0
+            ],
+            [
+              1,
+              4,
+              34
+            ]
+          ],
+          "sample_count": 119
+        }
+      },
+      "test": {
+        "f1_macro": 0.9833786687719273,
+        "classes": [
+          "high",
+          "low",
+          "middle"
+        ],
+        "confusion_matrix": [
+          [
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            38,
+            0
+          ],
+          [
+            1,
+            1,
+            38
+          ]
+        ],
+        "sample_count": 122
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "low"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "high"
+        }
+      ],
+      "model_hash": "953c1f3e65eef533d80d934b55d9917bb028079208209c55372df268f8eba632",
+      "freeze_hash": "5e859f72651e36c8400fd90bf3bb5066f0b031cc971c8e97dd990c97044b36f5"
+    },
+    {
+      "case": "multiclass_classification--svm",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "multiclass_classification",
+      "algorithm": "svm",
+      "selected": "svm",
+      "fits": 2,
+      "dataset_sha256": "00d92338bad75a83ae8530711b7048237f7ea718a3f5d70e42850d46e499c2fc",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.17695473251028807,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              37,
+              0,
+              0
+            ],
+            [
+              39,
+              0,
+              0
+            ]
+          ],
+          "sample_count": 119
+        },
+        "svm": {
+          "f1_macro": 0.9824561403508772,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              0,
+              37,
+              0
+            ],
+            [
+              0,
+              2,
+              37
+            ]
+          ],
+          "sample_count": 119
+        }
+      },
+      "test": {
+        "f1_macro": 0.9743547591648857,
+        "classes": [
+          "high",
+          "low",
+          "middle"
+        ],
+        "confusion_matrix": [
+          [
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            38,
+            0
+          ],
+          [
+            0,
+            3,
+            37
+          ]
+        ],
+        "sample_count": 122
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "low"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "high"
+        }
+      ],
+      "model_hash": "caf68ef99ee09616b4d5ab1336e8093389e95705c1dbc2a177f7e53efc77c07a",
+      "freeze_hash": "efa5c295c50bf7a3226a349a15bf3893eb37122e71ad77dd15b9a8ee63aff85e"
+    },
+    {
+      "case": "multiclass_classification--tree",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "multiclass_classification",
+      "algorithm": "tree",
+      "selected": "tree",
+      "fits": 2,
+      "dataset_sha256": "00d92338bad75a83ae8530711b7048237f7ea718a3f5d70e42850d46e499c2fc",
+      "validation": {
+        "dummy": {
+          "f1_macro": 0.17695473251028807,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              37,
+              0,
+              0
+            ],
+            [
+              39,
+              0,
+              0
+            ]
+          ],
+          "sample_count": 119
+        },
+        "tree": {
+          "f1_macro": 1.0,
+          "classes": [
+            "high",
+            "low",
+            "middle"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              0
+            ],
+            [
+              0,
+              37,
+              0
+            ],
+            [
+              0,
+              0,
+              39
+            ]
+          ],
+          "sample_count": 119
+        }
+      },
+      "test": {
+        "f1_macro": 0.991440329218107,
+        "classes": [
+          "high",
+          "low",
+          "middle"
+        ],
+        "confusion_matrix": [
+          [
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            37,
+            1
+          ],
+          [
+            0,
+            0,
+            40
+          ]
+        ],
+        "sample_count": 122
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": "low"
+        },
+        {
+          "row_id": "new:2",
+          "prediction": "high"
+        }
+      ],
+      "model_hash": "e69146f26dbf59a463fbfddc76ba23f1c2799e9248de6554af6f29ed00e05e32",
+      "freeze_hash": "48ed1bdbf4e7c6699e5cce05aef672bd3631d69e41283c2d2c3734398a964c34"
+    },
+    {
+      "case": "regression--bayesian_ridge",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "bayesian_ridge",
+      "selected": "bayesian_ridge",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "bayesian_ridge": {
+          "mae": 4.658721556675497e-12,
+          "rmse": 5.446009537187509e-12,
+          "r2": 1.0,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 4.669419712000078e-12,
+        "rmse": 5.3732348050851304e-12,
+        "r2": 1.0,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -7.4899999999914355
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 7.489999999992003
+        }
+      ],
+      "model_hash": "5fc5b7eb0f663e7362a21e9f7439c3e0d4d0d0cfcc42aa3dfec8446b2c9f5eed",
+      "freeze_hash": "e0af723d1076e0654a6c3096141a3c43d6a652bc470e712b9307981e0d6d331d"
+    },
+    {
+      "case": "regression--elastic_net",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "elastic_net",
+      "selected": "elastic_net",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "elastic_net": {
+          "mae": 1.6684347487032065,
+          "rmse": 1.9524825128373113,
+          "r2": 0.8428320567570542,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 1.6773936466059938,
+        "rmse": 1.930564627243989,
+        "r2": 0.8406625634214703,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -4.420033583941167
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 4.627131837358361
+        }
+      ],
+      "model_hash": "902d1d2c37191675e17d6309deed4cf093e148cc62324c295128e8b55019b7ac",
+      "freeze_hash": "6d088dacc992d32b4122893038fd1fc63ed26722a5fbf9841dd263d0b0a46d4d"
+    },
+    {
+      "case": "regression--forest",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "forest",
+      "selected": "forest",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "forest": {
+          "mae": 0.14663848935962595,
+          "rmse": 0.1777413998615361,
+          "r2": 0.9986975326158186,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 0.12753407487239496,
+        "rmse": 0.16258058612374157,
+        "r2": 0.9988699790201375,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -7.517291910694633
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 7.626884075814418
+        }
+      ],
+      "model_hash": "a904d252b2b325b38e69897059e23f9edfc85553e6328365e4bee1b552cf58e0",
+      "freeze_hash": "9071c621b30a935bbb351cfeb99758d96ccfcec717cc6cd08b1a8861cfb5da84"
+    },
+    {
+      "case": "regression--gaussian_process",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "gaussian_process",
+      "selected": "gaussian_process",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "gaussian_process": {
+          "mae": 0.1443011190355553,
+          "rmse": 0.2326641270658517,
+          "r2": 0.9977682347087539,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 0.15344494067431355,
+        "rmse": 0.2648278480871563,
+        "r2": 0.9970016906436017,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -7.2911620540463815
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 7.301017366895
+        }
+      ],
+      "model_hash": "9da9aa3efe48d09a62db44e57eef49aa3d4a2bb8739d2363736e920a47feba8e",
+      "freeze_hash": "b0aff1b575f1ceb7f6d4ee8f4f4c8aa7551eee7ddf5b4fdbbfee2430bfd10846"
+    },
+    {
+      "case": "regression--gradient_boosting",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "gradient_boosting",
+      "selected": "gradient_boosting",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "gradient_boosting": {
+          "mae": 0.10389942723027519,
+          "rmse": 0.12965435609506984,
+          "r2": 0.9993069510825601,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 0.09925156406830957,
+        "rmse": 0.12264974505115392,
+        "r2": 0.9993568941851899,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -7.406341352445918
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 7.516257939870617
+        }
+      ],
+      "model_hash": "4cbd9e38374f6e4e37a1ec5368fe9571e49acbcd1ed01a0db26a694c777d9c5b",
+      "freeze_hash": "0a3946502a843973ec111f05a6a7e20efe424aaff628291a89df1c6843ff2b56"
+    },
+    {
+      "case": "regression--kernel_ridge",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "kernel_ridge",
+      "selected": "kernel_ridge",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "kernel_ridge": {
+          "mae": 0.1435247953077366,
+          "rmse": 0.23130689296479096,
+          "r2": 0.9977941965375781,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 0.15382491009533517,
+        "rmse": 0.26648263646405235,
+        "r2": 0.996964103442748,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -7.297183468547162
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 7.295228359700109
+        }
+      ],
+      "model_hash": "98d6ce2c97456ca07a63f0669ecc3a4d63b806b3260102dd90876864eded09f3",
+      "freeze_hash": "2cfdf72d9b475f297eaba70e196b24fb7e40a160802f204b47e90474cbd9e908"
+    },
+    {
+      "case": "regression--knn",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "knn",
+      "selected": "knn",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "knn": {
+          "mae": 0.17825014746202827,
+          "rmse": 0.23707332344559398,
+          "r2": 0.9976828452437346,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 0.19175681690980487,
+        "rmse": 0.24049736349817571,
+        "r2": 0.9975273094094305,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -7.312288983279872
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 7.61570229071258
+        }
+      ],
+      "model_hash": "ad45c207f3a1b14693fa3ab4b82f4845951b2e7a26a97fb996a7771fb359c6df",
+      "freeze_hash": "29ed99a1be7349071da943cb433ef9ddb58e4015e3f015651c9b0cfb5608f690"
+    },
+    {
+      "case": "regression--lasso",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "lasso",
+      "selected": "lasso",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "lasso": {
+          "mae": 0.7953922690425475,
+          "rmse": 0.9384638391761896,
+          "r2": 0.9636901252947783,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 0.8074587296422666,
+        "rmse": 0.9354246057753042,
+        "r2": 0.9625918082211704,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -6.024489728027433
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 6.130453295988056
+        }
+      ],
+      "model_hash": "e52288b570283ddef29df4b84636d5a4079ecb97b8b898cd641e77ea2633733b",
+      "freeze_hash": "2db4e648cc62e1e1bd43951e70d52de37c0e85cb57990090a395a9361b253cc8"
+    },
+    {
+      "case": "regression--linear",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "linear",
+      "selected": "linear",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "linear": {
+          "mae": 0.0116786010639555,
+          "rmse": 0.01365215927496167,
+          "r2": 0.9999923159115209,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 0.011705361963196824,
+        "rmse": 0.013469663726883218,
+        "r2": 0.999992243556309,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -7.468530243609523
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 7.469951430656281
+        }
+      ],
+      "model_hash": "cbc32f65dcc6c5dd7a0bc99d2f4768da89763d369492cbd0144e703ab3837dad",
+      "freeze_hash": "adecc5ed3a2dfd9f500e27dab7e583212fbfafc6881ac8ab465b1ce48b46b7d9"
+    },
+    {
+      "case": "regression--ordinary_least_squares",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "ordinary_least_squares",
+      "selected": "ordinary_least_squares",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "ordinary_least_squares": {
+          "mae": 9.071447297041382e-16,
+          "rmse": 1.2676683738516738e-15,
+          "r2": 1.0,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 9.591864339834424e-16,
+        "rmse": 1.312257178163639e-15,
+        "r2": 1.0,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -7.4899999999999975
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 7.489999999999998
+        }
+      ],
+      "model_hash": "4098411770b393350fbfa3f5bc209ddce77e9f8f18dcbfb91597893b898d0118",
+      "freeze_hash": "d4b317f0a2030e96ecc7c4dc9df66d6c0ef3b320225984c99e57a2a2381192eb"
+    },
+    {
+      "case": "regression--polynomial_ridge",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "polynomial_ridge",
+      "selected": "polynomial_ridge",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "polynomial_ridge": {
+          "mae": 0.012187676150738973,
+          "rmse": 0.01403927186366281,
+          "r2": 0.9999918739623128,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 0.01187252364041036,
+        "rmse": 0.013714906565747998,
+        "r2": 0.99999195854116,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -7.469645225680793
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 7.468381334674692
+        }
+      ],
+      "model_hash": "12c43db2bf6d6b6ec55337e165f80c8cc4c67f32f58668611409ec3a54bada9c",
+      "freeze_hash": "88ec1bfd5d9152aec2929438d5822289d705c96da41d5029f9392f0ea5c236e4"
+    },
+    {
+      "case": "regression--svm",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "svm",
+      "selected": "svm",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "svm": {
+          "mae": 0.11243814051740654,
+          "rmse": 0.1772576024266591,
+          "r2": 0.9987046133837039,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 0.11678020602579818,
+        "rmse": 0.20699998304610556,
+        "r2": 0.9981681506421521,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -7.4240190572781355
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 7.461226396019232
+        }
+      ],
+      "model_hash": "fafa2fa75d438347e9817bcc6dcac1fee40f01545aff1f381bf81918545cc1a5",
+      "freeze_hash": "6002a81773072d4850c2a9827d2e962a0d683093518c08a05f2174357dbfe53d"
+    },
+    {
+      "case": "regression--tree",
+      "status": "PASS",
+      "synthetic": true,
+      "task": "regression",
+      "algorithm": "tree",
+      "selected": "tree",
+      "fits": 2,
+      "dataset_sha256": "0aed99ff49e35eb801e9fd392e26c35189ac0831eac9d58cf45c590b7416a736",
+      "validation": {
+        "dummy": {
+          "mae": 4.250674843423969,
+          "rmse": 4.966265775945355,
+          "r2": -0.016832876403640284,
+          "sample_count": 120
+        },
+        "tree": {
+          "mae": 0.16657446809741938,
+          "rmse": 0.21435932537600771,
+          "r2": 0.9981055880381989,
+          "sample_count": 120
+        }
+      },
+      "test": {
+        "mae": 0.17643935730503066,
+        "rmse": 0.2198659830692907,
+        "r2": 0.9979333581450701,
+        "sample_count": 120
+      },
+      "new_batch": [
+        {
+          "row_id": "new:1",
+          "prediction": -7.5863680367922255
+        },
+        {
+          "row_id": "new:2",
+          "prediction": 7.683651217976559
+        }
+      ],
+      "model_hash": "827ea86a8a81c89db7d7935186b1674a02d65fc69875fa525452533172162c70",
+      "freeze_hash": "5cfe98b87aa68cb1006de86e4b231ca8d5d7459d552d98c6a32c26a344832bab"
+    }
+  ],
+  "images": {
+    "ml": "sha256:ae963f561d7569611af06b0f717e9d37a570a77566275f3cb4cce2f2c8dd3b31",
+    "torch": "sha256:0c984f6cb2bf88dcfa8ae14eb3347e51c594ea5ddac52d3092612f09b906c66d"
+  },
+  "torch_learnable": {
+    "regression": {
+      "synthetic": true,
+      "task": "regression",
+      "test": {
+        "sample_count": 120,
+        "mae": 0.03418350964784622,
+        "rmse": 0.05090789496898651
+      },
+      "new_batch": {
+        "best_epoch": 30,
+        "predictions": [
+          {
+            "row_id": "learnable:new:1",
+            "prediction": 7.672249794006348
+          },
+          {
+            "row_id": "learnable:new:2",
+            "prediction": 21.393218994140625
+          }
+        ],
+        "cpu_seconds": 0.0036159449999999538,
+        "wall_seconds": 0.003616651000001525
+      },
+      "best_epoch": 30,
+      "validation": {
+        "sample_count": 120,
+        "mae": 0.03861163929104805,
+        "rmse": 0.05757560953497887
+      },
+      "baseline": {
+        "dummy": {
+          "mae": 4.95,
+          "rmse": 5.746651198741751,
+          "r2": -8.411461794199937e-06,
+          "sample_count": 120
+        },
+        "linear": {
+          "mae": 0.013734359924894987,
+          "rmse": 0.015946033742377876,
+          "r2": 0.9999923002019456,
+          "sample_count": 120
+        }
+      },
+      "model_hash": "aa867583412aeb9a1f7980219d9c35ba2e5a15da0003cbe29b3672771b44783d",
+      "scope": "predeclared learnable synthetic sanity check, not business effectiveness"
+    },
+    "binary_classification": {
+      "synthetic": true,
+      "task": "binary_classification",
+      "test": {
+        "sample_count": 121,
+        "f1_macro": 0.9752066115702479,
+        "confusion_matrix": [
+          [
+            59,
+            3
+          ],
+          [
+            0,
+            59
+          ]
+        ],
+        "classes": [
+          "no",
+          "yes"
+        ],
+        "average_precision": 1.0
+      },
+      "new_batch": {
+        "best_epoch": 2,
+        "predictions": [
+          {
+            "row_id": "learnable:new:1",
+            "prediction": "no"
+          },
+          {
+            "row_id": "learnable:new:2",
+            "prediction": "yes"
+          }
+        ],
+        "cpu_seconds": 0.0037263389999999674,
+        "wall_seconds": 0.0037271259999869244
+      },
+      "best_epoch": 2,
+      "validation": {
+        "sample_count": 120,
+        "f1_macro": 1.0,
+        "confusion_matrix": [
+          [
+            61,
+            0
+          ],
+          [
+            0,
+            59
+          ]
+        ],
+        "classes": [
+          "no",
+          "yes"
+        ],
+        "average_precision": 1.0
+      },
+      "baseline": {
+        "dummy": {
+          "f1_macro": 0.3370165745856354,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              61,
+              0
+            ],
+            [
+              59,
+              0
+            ]
+          ],
+          "average_precision": 0.49166666666666664,
+          "sample_count": 120
+        },
+        "linear": {
+          "f1_macro": 1.0,
+          "classes": [
+            "no",
+            "yes"
+          ],
+          "confusion_matrix": [
+            [
+              61,
+              0
+            ],
+            [
+              0,
+              59
+            ]
+          ],
+          "average_precision": 1.0,
+          "sample_count": 120
+        }
+      },
+      "model_hash": "08ff0cddc2b01f04cbbce7c578bd596ca623c43ede07aa157a3c5e5029b0c8f5",
+      "scope": "predeclared learnable synthetic sanity check, not business effectiveness"
+    },
+    "multiclass_classification": {
+      "synthetic": true,
+      "task": "multiclass_classification",
+      "test": {
+        "sample_count": 121,
+        "f1_macro": 1.0,
+        "confusion_matrix": [
+          [
+            39,
+            0,
+            0
+          ],
+          [
+            0,
+            40,
+            0
+          ],
+          [
+            0,
+            0,
+            42
+          ]
+        ],
+        "classes": [
+          "high",
+          "low",
+          "medium"
+        ]
+      },
+      "new_batch": {
+        "best_epoch": 10,
+        "predictions": [
+          {
+            "row_id": "learnable:new:1",
+            "prediction": "low"
+          },
+          {
+            "row_id": "learnable:new:2",
+            "prediction": "high"
+          }
+        ],
+        "cpu_seconds": 0.003867208999999594,
+        "wall_seconds": 0.003867767999992111
+      },
+      "best_epoch": 10,
+      "validation": {
+        "sample_count": 120,
+        "f1_macro": 1.0,
+        "confusion_matrix": [
+          [
+            38,
+            0,
+            0
+          ],
+          [
+            0,
+            40,
+            0
+          ],
+          [
+            0,
+            0,
+            42
+          ]
+        ],
+        "classes": [
+          "high",
+          "low",
+          "medium"
+        ]
+      },
+      "baseline": {
+        "dummy": {
+          "f1_macro": 0.1728395061728395,
+          "classes": [
+            "high",
+            "low",
+            "medium"
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              0,
+              38
+            ],
+            [
+              0,
+              0,
+              40
+            ],
+            [
+              0,
+              0,
+              42
+            ]
+          ],
+          "sample_count": 120
+        },
+        "linear": {
+          "f1_macro": 1.0,
+          "classes": [
+            "high",
+            "low",
+            "medium"
+          ],
+          "confusion_matrix": [
+            [
+              38,
+              0,
+              0
+            ],
+            [
+              0,
+              40,
+              0
+            ],
+            [
+              0,
+              0,
+              42
+            ]
+          ],
+          "sample_count": 120
+        }
+      },
+      "model_hash": "3234d50e8fcaec8916e66bc489d45fd9b17a6f8ed7686b973e4bd7f72c25842a",
+      "scope": "predeclared learnable synthetic sanity check, not business effectiveness"
+    }
+  },
+  "torch_stress": {
+    "regression": {
+      "sample_count": 120,
+      "mae": 0.3197647035121918,
+      "rmse": 0.449205219745636
+    },
+    "binary_classification": {
+      "sample_count": 120,
+      "f1_macro": 0.4,
+      "confusion_matrix": [
+        [
+          0,
+          40
+        ],
+        [
+          0,
+          80
+        ]
+      ],
+      "classes": [
+        "no",
+        "yes"
+      ],
+      "average_precision": 0.6445854980339154
+    },
+    "multiclass_classification": {
+      "sample_count": 120,
+      "f1_macro": 0.2911996382761,
+      "confusion_matrix": [
+        [
+          14,
+          7,
+          19
+        ],
+        [
+          16,
+          10,
+          14
+        ],
+        [
+          17,
+          12,
+          11
+        ]
+      ],
+      "classes": [
+        "high",
+        "low",
+        "medium"
+      ]
+    }
+  }
+}
