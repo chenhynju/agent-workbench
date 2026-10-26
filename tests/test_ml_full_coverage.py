@@ -64,7 +64,10 @@ def test_every_supervised_algorithm_fixed_train_freeze_test_predict(task, algori
            {'__wb_row_id': 'new:2', 'x': '2.5', 'category': '-.1'}]
     predicted = execute({'action': 'predict', 'plan': plan.model_dump(mode='json'), 'rows': new,
                          'feature_dictionary': [(f.name, f.kind, f.unit) for f in plan.features], **sealed})['predictions']
-    assert tested['sample_count'] == 120 and len(tested['errors']) == 120
+    # Stratification rounds within each class; use the sealed manifest rather
+    # than assuming exactly 20% when class counts are indivisible.
+    assert tested['sample_count'] == len(heldout) == len(tested['errors'])
+    assert {row['row_id'] for row in tested['errors']} == set(split['parts']['test'])
     assert np.isfinite(tested[plan.primary_metric])
     assert [row['row_id'] for row in predicted] == ['new:1', 'new:2']
     # Acceptance-fixture sanity checks, not business-quality promises.
